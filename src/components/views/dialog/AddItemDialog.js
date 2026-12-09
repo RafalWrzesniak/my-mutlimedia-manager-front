@@ -104,7 +104,7 @@ const AddItemDialog = ({ isOpen, onClose, lists, activeApi, addItemToListId, tas
         <label>
           URL:
           <div className="select-container">
-            <input autoFocus={true} maxLength={100} type="text" value={inputUrl} onChange={handleInputChange} placeholder={getPlaceHolder()} />
+            <input autoFocus={true} maxLength={150} type="text" value={inputUrl} onChange={handleInputChange} placeholder={getPlaceHolder()} />
           </div>
         </label>
         <label>
