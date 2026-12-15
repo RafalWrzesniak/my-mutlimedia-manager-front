@@ -44,13 +44,15 @@
 
 .logo-placement {
   min-width: 140px;
-  max-width: 230px;
+  white-space: nowrap;
   height: 40px;
   padding: 5px;
   display: flex;
   align-items: center;
-  font-family: 'Gabriola', serif;
-  font-size: 22px;
+  font-family: 'Cormorant Garamond', serif;
+  font-style: italic;
+  font-weight: 500;
+  font-size: 24px;
   cursor: pointer;
   margin-left: 10px;
 }
@@ -58,6 +60,8 @@
 @media (max-width: 600px) {
   .logo-placement {
     font-family: 'Roboto', serif;
+    font-style: normal;
+    font-weight: 400;
     font-size: 16px;
     min-width: max-content;
     max-width: max-content;
