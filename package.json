@@ -2,6 +2,7 @@
   "name": "my-multimedia-manager-front",
   "version": "1.0.0",
   "private": true,
+  "type": "module",
   "dependencies": {
     "@ramonak/react-progress-bar": "^5.4.0",
     "amazon-cognito-identity-js": "^6.3.7",
@@ -12,35 +13,23 @@
     "react-dom": "^19.3.1",
     "react-icons": "^4.10.1",
     "react-modal": "^3.16.3",
-    "react-scripts": "^5.0.1",
     "react-select": "^5.10.2",
     "react-spinners": "^0.17.1",
     "react-switch": "^7.1.0"
   },
   "scripts": {
-    "start": "react-scripts start",
-    "build": "react-scripts build",
-    "test": "react-scripts test",
-    "eject": "react-scripts eject"
+    "start": "vite",
+    "build": "vite build",
+    "preview": "vite preview",
+    "test": "vitest --run"
   },
-  "jest": {
-    "moduleNameMapper": {
-      "^axios$": "axios/dist/node/axios.cjs"
-    }
-  },
-  "eslintConfig": {
-    "extends": "react-app"
-  },
-  "browserslist": {
-    "production": [
-      ">0.2%",
-      "not dead",
-      "not op_mini all"
-    ],
-    "development": [
-      "last 1 chrome version",
-      "last 1 firefox version",
-      "last 1 safari version"
-    ]
+  "devDependencies": {
+    "@testing-library/dom": "^10.4.2",
+    "@testing-library/jest-dom": "^7.0.1",
+    "@testing-library/react": "^16.3.3",
+    "@vitejs/plugin-react": "^6.3.1",
+    "jsdom": "^29.1.1",
+    "vite": "^8.4.4",
+    "vitest": "^4.1.12"
   }
 }

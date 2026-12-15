@@ -3,7 +3,7 @@ import { get, post, deleteCall } from './AxiosApi';
 
 let URL;
 
-if (process.env.NODE_ENV === 'production') {
+if (import.meta.env.PROD) {
   URL = "https://3vxyuyc4oa.execute-api.eu-central-1.amazonaws.com/prod"
 } else {
   URL = "http://localhost:8080"
