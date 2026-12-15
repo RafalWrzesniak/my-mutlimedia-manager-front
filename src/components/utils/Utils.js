@@ -1,5 +1,3 @@
-import moment from 'moment';
-
   function tabToApi(tab) {
     const tabToApiMap = {
       BOOK_LIST: 'book',
@@ -61,9 +59,39 @@ import moment from 'moment';
     }
   }
 
+  // Parses like moment(): no argument means now, and a date-only ISO string
+  // ("2022-09-28") is a local date (new Date() would read it as UTC midnight).
+  function toLocalDate(value) {
+    if (value === undefined) {
+      return new Date();
+    }
+    if (value === null) {
+      return new Date(NaN);
+    }
+    const dateOnly = typeof value === 'string' && value.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+    if (dateOnly) {
+      return new Date(Number(dateOnly[1]), Number(dateOnly[2]) - 1, Number(dateOnly[3]));
+    }
+    return new Date(value);
+  }
+
+  function pad(number) {
+    return String(number).padStart(2, '0');
+  }
+
   function formatDate(date) {
-    return moment(date).format('DD.MM.YYYY');
-  }  
+    const localDate = toLocalDate(date);
+    if (Number.isNaN(localDate.getTime())) {
+      return 'Invalid date';
+    }
+    return `${pad(localDate.getDate())}.${pad(localDate.getMonth() + 1)}.${localDate.getFullYear()}`;
+  }
+
+  // Today's local date as "YYYY-MM-DD", the format of <input type="date">.
+  function todayIsoDate() {
+    const today = new Date();
+    return `${today.getFullYear()}-${pad(today.getMonth() + 1)}-${pad(today.getDate())}`;
+  }
   
   function formatTime(time) {
     if(time < 60) {
@@ -141,5 +169,5 @@ import moment from 'moment';
     return window.innerWidth > 600;
    }
 
-  export { tabToApi, tabToListObjects, getListsForTab, formatDate, formatTime, listToString, isAllContentList,
+  export { tabToApi, tabToListObjects, getListsForTab, formatDate, todayIsoDate, formatTime, listToString, isAllContentList,
      isBook, isGame, getFinishedOn, itemToApi, isMovie, isEncoded, encodeItem, decodeItem, isDesktop, getAllListItems}

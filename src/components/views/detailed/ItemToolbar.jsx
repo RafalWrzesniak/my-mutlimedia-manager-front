@@ -1,12 +1,11 @@
 import '../../../css/item-toolbar.css';
 import React, { useState, useEffect } from 'react';
 import { addItemToList, finishItem, removeItemFromList, setBookFormat, setGamePlatform } from '../../api/MultimediaManagerApi';
-import { formatDate, getFinishedOn, isBook, isGame, isMovie, itemToApi, tabToApi } from '../../utils/Utils';
+import { formatDate, todayIsoDate, getFinishedOn, isBook, isGame, isMovie, itemToApi, tabToApi } from '../../utils/Utils';
 import RegularButton from '../../basic/RegularButton';
 import { MdDone } from 'react-icons/md';
 import DropdownButton from '../../basic/DropdownButton';
 import { IoCheckmarkDoneSharp } from 'react-icons/io5';
-import moment from 'moment';
 import { IoIosCloseCircleOutline } from "react-icons/io";
 
 
@@ -35,7 +34,7 @@ const ItemToolbar = ({ lists, item, addItemToListId, removeItemFromListId, updat
   useEffect(() => {
     setRenderDropDownButton(false);
     setShowingFinishButton(false);
-    setFinishedOnDate(getFinishedOn(item) ? getFinishedOn(item) : moment().format("YYYY-MM-DD"))
+    setFinishedOnDate(getFinishedOn(item) ? getFinishedOn(item) : todayIsoDate())
     setTimeSpent(item.playedHours ? item.playedHours : '')
     setListsThatContainsItem();
     setSelectedBookFormat(item.bookFormat ? item.bookFormat : '')
