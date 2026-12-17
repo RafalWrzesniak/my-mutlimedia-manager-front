@@ -159,7 +159,7 @@ const GAME = {
     placeholder: 'Platforma...',
     saveError: 'Nie udało się zapisać platformy gry',
     options: [
-      { value: 'PS5', label: 'PlayStation 5' },
+      { value: 'PS5', label: 'PS5' },
       { value: 'PC', label: 'PC' },
     ],
   },

@@ -279,7 +279,7 @@ describe('App', () => {
       expect(await within(sidebar()).findByRole('button', { name: 'Wszystkie gry (3)' })).toBeInTheDocument();
       expect(requestsTo('POST', '/game/createGameUrl')[0].params).toMatchObject({ gamePlatform: 'PS5' });
       await user.click(screen.getByRole('button', { name: 'Game 50' }));
-      expect(screen.getByDisplayValue('PlayStation 5')).toBeInTheDocument();
+      expect(screen.getByDisplayValue('PS5')).toBeInTheDocument();
       await vi.waitFor(() => {
         const allGames = syncedLists().find((list) => list.id === 'g-all');
         expect(allGames.gameWithUserDetailsDtos.at(-1).userGamePlatform).toBe('PS5');
