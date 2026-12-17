@@ -3,15 +3,13 @@ import Modal from 'react-modal';
 import '../../../css/add-item-dialog.css';
 import { createItemFromUrl } from '../../api/MultimediaManagerApi';
 import RegularButton from '../../basic/RegularButton';
-import { displayTitle, isBook, isGame, isMovie } from '../../utils/Utils';
-
-const PRODUCT_NAMES = {
-  book: { adding: 'książkę', failed: 'książki' },
-  game: { adding: 'grę', failed: 'gry' },
-  movie: { adding: 'film', failed: 'filmu' },
-};
+import { mediaTypeByApi, mediaTypeOfItem } from '../../../config/mediaTypes';
+import { displayTitle } from '../../utils/Utils';
 
 const AddItemDialog = ({ isOpen, onClose, lists, activeApi, addItemToListId, taskService }) => {
+
+  const mediaType = mediaTypeByApi(activeApi);
+  const variant = mediaType?.variant;
 
   const [inputUrl, setInputUrl] = useState('');
   const [platformOrVersion, setPlatformOrVersion] = useState('');
@@ -35,14 +33,8 @@ const AddItemDialog = ({ isOpen, onClose, lists, activeApi, addItemToListId, tas
     if(selectedList) {
       addItemToListId(item, selectedList)
     }
-    let allContentList;
-    if(isBook(item)) {
-      allContentList = findAllContentList('BOOK_LIST');
-    } else if(isGame(item)) {
-      allContentList = findAllContentList('GAME_LIST');
-    } else if(isMovie(item)) {
-      allContentList = findAllContentList('MOVIE_LIST');
-    }
+    const itemType = mediaTypeOfItem(item);
+    const allContentList = itemType && findAllContentList(itemType.listType);
     if(allContentList) {
       addItemToListId(item, allContentList.id)
     }
@@ -53,8 +45,8 @@ const AddItemDialog = ({ isOpen, onClose, lists, activeApi, addItemToListId, tas
     if(!inputUrl.trim()) {
       return;
     }
-    const names = PRODUCT_NAMES[activeApi];
-    if(names) {
+    if(mediaType) {
+      const { names } = mediaType;
       taskService.setTask(`Dodaję ${names.adding} z linku: ${inputUrl}`, true);
       createItemFromUrl(activeApi, inputUrl, selectedList, platformOrVersion)
         .then(onSuccessAddItem)
@@ -70,31 +62,6 @@ const AddItemDialog = ({ isOpen, onClose, lists, activeApi, addItemToListId, tas
     taskService.setTask(`"${displayTitle(item)}" dodane do aplikacji`);
   }
 
-  const getPlaceHolder = () => {
-    if(activeApi === 'book') {
-      return 'https://lubimyczytac.pl/ksiazka/...'
-    } else if(activeApi === 'game') {
-      return 'https://www.gry-online.pl/gry/...'
-    } else if(activeApi === 'movie') {
-      return 'https://www.filmweb.pl/film/...'
-    }
-    return 'Url dodawanego obiektu';
-  }
-
-  const choosePlatformOrVersion = (activeTab) => {
-    const fieldsForTab = {
-      'book': [
-        { value: 'Paper', label: 'Papier' },
-        { value: 'Digital', label: 'E-book' }
-      ],
-      'game': [
-        { value: 'PS5', label: 'PS5' },
-        { value: 'PC', label: 'PC' }
-      ]
-    }
-    return fieldsForTab[activeTab];
-  };
-
   return (
     <Modal isOpen={isOpen} onRequestClose={onClose} className="add-item-dialog-content" overlayClassName="add-item-dialog-overlay">
       <h2>Dodaj nowy element</h2>
@@ -102,7 +69,7 @@ const AddItemDialog = ({ isOpen, onClose, lists, activeApi, addItemToListId, tas
         <label>
           URL:
           <div className="select-container">
-            <input autoFocus={true} maxLength={150} type="text" value={inputUrl} onChange={handleInputChange} placeholder={getPlaceHolder()} />
+            <input autoFocus={true} maxLength={150} type="text" value={inputUrl} onChange={handleInputChange} placeholder={mediaType ? mediaType.urlPlaceholder : 'Url dodawanego obiektu'} />
           </div>
         </label>
         <label>
@@ -122,13 +89,13 @@ const AddItemDialog = ({ isOpen, onClose, lists, activeApi, addItemToListId, tas
             </select>
           </div>
         </label>
-        {(activeApi==='book' || activeApi==='game') && (
+        {variant && (
           <label>
-          {activeApi=== 'book' ? 'Wybierz format' : 'Wybierz platformę'}
+          {variant.chooseLabel}
           <div className="select-container">
             <select className="select-dropdown" value={platformOrVersion} onChange={handlePlatformOrVersionChange}>
               <option value="" className="select-option">-</option>
-              {choosePlatformOrVersion(activeApi).map((option) => (
+              {variant.options.map((option) => (
                 <option 
                   key={option.value}
                   value={option.value}

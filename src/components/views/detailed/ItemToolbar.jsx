@@ -1,7 +1,8 @@
 import '../../../css/item-toolbar.css';
 import { useState, useEffect } from 'react';
-import { addItemToList, finishItem, removeItemFromList, setBookFormat, setGamePlatform } from '../../api/MultimediaManagerApi';
-import { formatDate, todayIsoDate, getFinishedOn, isBook, isGame, isMovie, itemToApi, tabToApi } from '../../utils/Utils';
+import { addItemToList, finishItem, removeItemFromList, saveVariant } from '../../api/MultimediaManagerApi';
+import { mediaTypeOfItem } from '../../../config/mediaTypes';
+import { formatDate, todayIsoDate, getFinishedOn, tabToApi } from '../../utils/Utils';
 import RegularButton from '../../basic/RegularButton';
 import { MdDone } from 'react-icons/md';
 import DropdownButton from '../../basic/DropdownButton';
@@ -11,9 +12,11 @@ import { IoIosCloseCircleOutline } from "react-icons/io";
 
 const ItemToolbar = ({ lists, item, addItemToListId, removeItemFromListId, updateItem, taskService, closeDetails }) => {
   
+  const mediaType = mediaTypeOfItem(item);
+  const variant = mediaType?.variant;
+
   const [initDropdownLists, setInitDropdownLists] = useState([]);
-  const [selectedBookFormat, setSelectedBookFormat] = useState('');
-  const [selectedGamePlatform, setSelectedGamePlatform] = useState('');
+  const [selectedVariant, setSelectedVariant] = useState('');
   const [finishedOnDate, setFinishedOnDate] = useState('');
   const [timeSpent, setTimeSpent] = useState('');
   const [renderDropdownButton, setRenderDropDownButton] = useState(false);
@@ -39,25 +42,16 @@ const ItemToolbar = ({ lists, item, addItemToListId, removeItemFromListId, updat
     setFinishedOnDate(getFinishedOn(item) ? getFinishedOn(item) : todayIsoDate())
     setTimeSpent(item.playedHours ? item.playedHours : '')
     setListsThatContainsItem();
-    setSelectedBookFormat(item.bookFormat ? item.bookFormat : '')
-    setSelectedGamePlatform(item.userGamePlatform ? item.userGamePlatform : '')
+    setSelectedVariant((variant && item[variant.itemField]) || '')
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [item])
  
-  const changeBookFormat = (event) => {
-    let newBookFormat = event.target.value;
-    setSelectedBookFormat(newBookFormat);
-    setBookFormat(item.id, newBookFormat)
-      .catch(error => taskService.setError(error, 'Nie udało się zapisać formatu książki'));
-    updateItem({ ...item, bookFormat: newBookFormat });
-  }
-
-  const changeGamePlatform = (event) => {
-    let newGamePlatform = event.target.value;
-    setSelectedGamePlatform(newGamePlatform);
-    setGamePlatform(item.id, newGamePlatform)
-      .catch(error => taskService.setError(error, 'Nie udało się zapisać platformy gry'));
-    updateItem({ ...item, userGamePlatform: newGamePlatform });
+  const changeVariant = (event) => {
+    const value = event.target.value;
+    setSelectedVariant(value);
+    saveVariant(mediaType.api, item.id, value)
+      .catch(error => taskService.setError(error, variant.saveError));
+    updateItem({ ...item, [variant.itemField]: value });
   }
 
   const showFinishingButton = () => {
@@ -78,18 +72,13 @@ const ItemToolbar = ({ lists, item, addItemToListId, removeItemFromListId, updat
   const acceptFinishedOn = async () => {
     if(finishedOnDate !== getFinishedOn(item) || timeSpent !== item.playedHours) {
       try {
-        await finishItem(item.id, finishedOnDate, timeSpent, itemToApi(item));
+        await finishItem(item.id, finishedOnDate, timeSpent, mediaType.api);
       } catch (error) {
         taskService.setError(error, 'Nie udało się zapisać daty ukończenia');
         setShowingFinishButton(false);
         return;
       }
-      const finishedItem = { ...item, finishedOn: finishedOnDate };
-      if(isBook(item)) {
-        finishedItem.readOn = finishedOnDate;
-      } else if(isMovie(item)) {
-        finishedItem.watchedOn = finishedOnDate;
-      }
+      const finishedItem = { ...item, finishedOn: finishedOnDate, [mediaType.finishedKey]: finishedOnDate };
       if(timeSpent && timeSpent !== item.playedHours) {
         finishedItem.playedHours = timeSpent;
       }
@@ -128,28 +117,22 @@ const ItemToolbar = ({ lists, item, addItemToListId, removeItemFromListId, updat
           {(showingFinishButton) && (
             <div className='horizontal-container-small'>
               <input className='finish-date-input' maxLength={10} type="date" value={finishedOnDate} onChange={handleFinishOnChange} />
-              {(isGame(item)) && (
+              {(mediaType?.tracksPlayedHours) && (
                 <input className='finish-date-time' placeholder='czas' type="number" value={timeSpent} onChange={handleTimeSpentChange} />                
               )}
               <MdDone className='finish-icon' onClick={acceptFinishedOn} />
             </div>
           )}
 
-            {(isBook(item)) && (
-              <select className="select-wrapper" value={selectedBookFormat} onChange={changeBookFormat} >
-                <option hidden={true} value='' className="select-option">Format...</option>
-                <option value='Paper' className="select-option">Papier</option>
-                <option value='Digital' className="select-option">E-book</option>
+            {variant && (
+              <select className="select-wrapper" value={selectedVariant} onChange={changeVariant} >
+                <option hidden={true} value='' className="select-option">{variant.placeholder}</option>
+                {variant.options.map((option) => (
+                  <option key={option.value} value={option.value} className="select-option">{option.label}</option>
+                ))}
               </select>
-            )} 
-            {(isGame(item)) && (
-              <select className="select-wrapper" value={selectedGamePlatform} onChange={changeGamePlatform} >
-                <option hidden={true} value='' className="select-option">Platforma...</option>
-                <option value='PS5' className="select-option">Playstation 5</option>
-                <option value='PC' className="select-option">PC</option>
-              </select>
-            )} 
-       
+            )}
+
         </div>
       
     </div>

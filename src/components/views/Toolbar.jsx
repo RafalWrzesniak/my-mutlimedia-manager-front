@@ -4,6 +4,7 @@ import { BsSortDown, BsSortUp } from 'react-icons/bs';
 import '../../css/toolbar.css';
 import RegularButton from '../basic/RegularButton';
 import Switch from "react-switch";
+import { mediaTypeOf } from '../../config/mediaTypes';
 
 const Toolbar = forwardRef(function Toolbar(props, ref) {
 
@@ -14,73 +15,6 @@ const Toolbar = forwardRef(function Toolbar(props, ref) {
   const [searchInputValue, setSearchInputValue] = useState('');
   const [sortingDirection, setSortingDirection] = useState('ASC');
   const [showTitle, setShowTitle] = useState(false);
-
-  const chooseProperSortKeys = (activeTab) => {
-    const fieldsForTab = {
-      'BOOK_LIST': [
-        { value: 'createdOn', label: 'Utworzono' },
-        { value: 'title', label: 'Tytuł' },
-        { value: 'datePublished', label: 'Premiera' },
-        { value: 'readOn', label: 'Przeczytano' },
-        { value: 'numberOfPages', label: 'Strony' },
-        { value: 'updatedOn', label: 'Edytowano' }
-      ],
-      'MOVIE_LIST': [       
-        { value: 'createdOn', label: 'Utworzono' },
-        { value: 'polishTitle', label: 'Tytuł' },
-        { value: 'runtimeMins', label: 'Długość' },
-        { value: 'releaseDate', label: 'Premiera' },
-        { value: 'imDbRating', label: 'Ocena' },
-        { value: 'imDbRatingVotes', label: 'Popularność' },
-        { value: 'watchedOn', label: 'Oglądnięto' },
-        { value: 'updatedOn', label: 'Edytowano' }
-      ],
-      'GAME_LIST': [
-        { value: 'createdOn', label: 'Utworzono' },
-        { value: 'title', label: 'Tytuł' },
-        { value: 'releaseDate', label: 'Premiera' },
-        { value: 'finishedOn', label: 'Ukończono' },
-        { value: 'playedHours', label: 'Czas gry' },
-        { value: 'ratingValue', label: 'Ocena' },
-        { value: 'ratingCount', label: 'Popularność' },
-        { value: 'updatedOn', label: 'Edytowano' }
-      ]
-    }
-    return fieldsForTab[activeTab];
-  };
-
-
-  const chooseProperSearchProperty = (activeTab) => {
-    const fieldsForTab = {
-      'BOOK_LIST': [
-        { value: 'title', label: 'Tytuł' },
-        { value: 'description', label: 'Opis' },
-        { value: 'publisher', label: 'Wydawca' },
-        { value: 'category', label: 'Kategoria' },
-        { value: 'author', label: 'Autor' },
-        { value: 'bookFormat', label: 'Format' },
-        { value: 'series', label: 'Seria' }
-      ],
-      'MOVIE_LIST': [       
-        { value: 'polishTitle', label: 'Tytuł' },
-        { value: 'titleOrg', label: 'Tytuł org' },
-        { value: 'plotLocal', label: 'Opis' },
-        { value: 'genreList', label: 'Gatunek' },
-        { value: 'countryList', label: 'Produkcja' }
-      ],
-      'GAME_LIST': [
-        { value: 'title', label: 'Tytuł' },
-        { value: 'description', label: 'Opis' },
-        { value: 'publisher', label: 'Wydawca' },
-        { value: 'studio', label: 'Studio' },
-        { value: 'playModes', label: 'Tryb gry' },
-        { value: 'gamePlatform', label: 'Platforma' },
-        { value: 'userGamePlatform', label: 'Grano na' },
-        { value: 'genreList', label: 'Gatunek' }
-      ]
-    }
-    return fieldsForTab[activeTab];
-  };
 
   const handleSortChange = (event) => {
     const selectedOption = event.target.value;
@@ -125,11 +59,7 @@ const Toolbar = forwardRef(function Toolbar(props, ref) {
 
   const clearSearchInput = () => {
     setSearchInputValue('');
-    let property = 'title';
-    if(props.activeTab === 'MOVIE_LIST') {
-      property = 'polishTitle'
-    }
-    setPropertyToFind(property)
+    setPropertyToFind(mediaTypeOf(props.activeTab).defaultSearchField)
   }
 
   const restartSorting = (newTab) => {
@@ -151,7 +81,7 @@ const Toolbar = forwardRef(function Toolbar(props, ref) {
   }));
 
   const createOptionsForSortingDropdown = (tab) => {
-    let sortingOptions = chooseProperSortKeys(tab).map((option) => 
+    let sortingOptions = mediaTypeOf(tab).sortFields.map((option) => 
         (
           <option className="select-option"
             key={option.value}
@@ -197,7 +127,7 @@ const Toolbar = forwardRef(function Toolbar(props, ref) {
         <input type="text" className="search-input" value={searchInputValue} placeholder="Wyszukiwanie..." 
           disabled={recentlyDoneIsActive || props.waitingForSync} maxLength={15} onChange={handleSearchInputChange} />
           <select className="select-input" onChange={handleChangingPropertyToFind} value={propertyToFind} disabled={recentlyDoneIsActive || props.waitingForSync} >
-            {chooseProperSearchProperty(props.activeTab).map((option) => (
+            {mediaTypeOf(props.activeTab).searchFields.map((option) => (
               <option className="select-option" key={option.value} value={option.value}>
                 {option.label}
               </option>

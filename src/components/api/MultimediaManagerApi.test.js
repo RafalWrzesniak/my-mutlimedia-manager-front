@@ -92,6 +92,14 @@ describe('MultimediaManagerApi', () => {
     expect(lastRequest().params).toEqual({ url: 'u' });
   });
 
+  it.each([
+    ['book', '/book/format', { bookId: 'b1', bookFormat: 'Digital' }, 'Digital'],
+    ['game', '/game/platform', { gameId: 'b1', gamePlatform: 'PS5' }, 'PS5'],
+  ])('saves the %s variant', async (apiType, path, params, value) => {
+    await api.saveVariant(apiType, 'b1', value);
+    expect(lastRequest()).toMatchObject({ method: 'POST', path, params });
+  });
+
   it('uses the game-specific finish endpoint', async () => {
     await api.finishItem('https://www.gry-online.pl/gry/x', '2024-05-01', '12', 'game');
     expect(lastRequest().path).toBe('/game/finishGame');

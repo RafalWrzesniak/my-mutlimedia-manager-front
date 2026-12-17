@@ -1,31 +1,20 @@
+import { MEDIA_TYPES, mediaTypeOf, mediaTypeOfItem } from '../../config/mediaTypes';
+
   function tabToApi(tab) {
-    const tabToApiMap = {
-      BOOK_LIST: 'book',
-      MOVIE_LIST: 'movie',
-      GAME_LIST: 'game',
-    };  
-    return tabToApiMap[tab] || '';
+    return mediaTypeOf(tab)?.api || '';
   }
 
   function tabToListObjects(list, tab) {
-    if(tab === 'BOOK_LIST')
-      return list.bookWithUserDetailsDtos;
-    if(tab === 'MOVIE_LIST')
-      return list.movieWithUserDetailsDtos
-    if(tab === 'GAME_LIST')
-      return list.gameWithUserDetailsDtos;    
+    const type = mediaTypeOf(tab);
+    return type ? list[type.itemsKey] : undefined;
   }
 
   function isAllContentList(list) {
     if('allContentList' in list) {
       return list.allContentList
     }
-    if(list.listType === 'BOOK_LIST')
-      return list.allBooksList;
-    if(list.listType === 'MOVIE_LIST')
-      return list.allMoviesList
-    if(list.listType === 'GAME_LIST')
-      return list.allGamesList;
+    const type = mediaTypeOf(list.listType);
+    return type ? list[type.allListKey] : undefined;
   }
 
   function getListsForTab(lists, tab) {
@@ -48,15 +37,8 @@
     if(list.allItems) {
       return list.allItems;
     }
-    if(list.bookWithUserDetailsDtos) {
-          return list.bookWithUserDetailsDtos;
-    }
-    if(list.movieWithUserDetailsDtos) {
-          return list.movieWithUserDetailsDtos;
-    }
-    if(list.gameWithUserDetailsDtos) {
-          return list.gameWithUserDetailsDtos;
-    }
+    const type = MEDIA_TYPES.find((mediaType) => list[mediaType.itemsKey]);
+    return type ? list[type.itemsKey] : undefined;
   }
 
   // Parses like moment(): no argument means now, and a date-only ISO string
@@ -115,15 +97,15 @@
   }
 
   function isBook(item) {
-    return item.id.includes('lubimyczytac') || item.lubimyCzytacUrl || item.numberOfPages;
+    return mediaTypeOf('BOOK_LIST').matches(item);
   }
 
   function isGame(item) {
-    return item.id.includes('gry-online') || item.gryOnlineUrl || item.studio;
+    return mediaTypeOf('GAME_LIST').matches(item);
   }
 
   function isMovie(item) {
-    return item.id.includes('filmweb') || item.filmwebUrl || item.plotLocal;
+    return mediaTypeOf('MOVIE_LIST').matches(item);
   }
 
   function getFinishedOn(item) {
@@ -131,16 +113,7 @@
   }
 
   function itemToApi(item) {
-    if(isBook(item)) {
-      return 'book';
-    } 
-    if(isMovie(item)) {
-      return 'movie';
-    }
-    if(isGame(item)) {
-      return 'game';
-    }
-    return '';
+    return mediaTypeOfItem(item)?.api || '';
   }
 
   // Some titles come URL-encoded from the backend. A stray "%" would make decodeURIComponent throw,

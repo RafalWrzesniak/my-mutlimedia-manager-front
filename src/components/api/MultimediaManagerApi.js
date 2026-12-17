@@ -1,3 +1,4 @@
+import { mediaTypeByApi } from '../../config/mediaTypes';
 import { http } from './httpClient';
 
 // Every function resolves with the response body and rejects when the request fails.
@@ -37,15 +38,12 @@ export const getListById = ({ listId, apiType, page, direction, sortKey, pageSiz
 
 // `variant` is the book format or the game platform; movies have none.
 export function createItemFromUrl(apiType, url, listId, variant) {
-  const list = listId || undefined;
-  const option = variant || undefined;
-  if (apiType === 'book') {
-    return postData('/book/createBookUrl', { url, listId: list, bookFormat: option });
+  const type = mediaTypeByApi(apiType);
+  const params = { url, listId: listId || undefined };
+  if (type.variant) {
+    params[type.variant.param] = variant || undefined;
   }
-  if (apiType === 'game') {
-    return postData('/game/createGameUrl', { url, listId: list, gamePlatform: option });
-  }
-  return postData('/movie/create', { url, listId: list });
+  return postData(type.createPath, params);
 }
 
 export const createNewList = (listName, apiType) => postData(`/${apiType}/list`, { listName });
@@ -61,9 +59,11 @@ export const addItemToList = (itemId, listId, apiType) =>
 export const removeItemFromList = (itemId, listId, apiType) =>
   deleteData(`/${apiType}/list/remove`, { listId, productId: itemId });
 
-export const setBookFormat = (bookId, bookFormat) => postData('/book/format', { bookId, bookFormat });
-
-export const setGamePlatform = (gameId, gamePlatform) => postData('/game/platform', { gameId, gamePlatform });
+// Saves the user's own choice for an item (book format, game platform), see `variant` in mediaTypes.
+export function saveVariant(apiType, itemId, value) {
+  const { variant } = mediaTypeByApi(apiType);
+  return postData(variant.savePath, { [variant.saveIdParam]: itemId, [variant.param]: value });
+}
 
 export const finishItem = (itemId, finishDate, spentTime, apiType) =>
   apiType === 'game'

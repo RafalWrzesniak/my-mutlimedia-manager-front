@@ -10,9 +10,6 @@ import {
   tabToApi,
   tabToListObjects,
   getListsForTab,
-  isBook,
-  isGame,
-  isMovie,
   displayTitle,
   isDesktop,
   getAllListItems,
@@ -25,9 +22,8 @@ import TaskService from './components/utils/TaskService';
 import SynchronizationService from './components/utils/SynchronizationService';
 import AddItemDialog from './components/views/dialog/AddItemDialog';
 import ReactModal from 'react-modal';
-import BookDetailedWindow from './components/views/detailed/BookDetailedWindow';
-import GameDetailedWindow from './components/views/detailed/GameDetailedWindow';
-import MovieDetailedWindow from './components/views/detailed/MovieDetailedWindow';
+import DetailedWindow from './components/views/detailed/DetailedWindow';
+import { mediaTypeOfItem } from './config/mediaTypes';
 import Login from './components/credentials/Login';
 import { CgProfile } from 'react-icons/cg';
 import { AiOutlineMenu } from "react-icons/ai";
@@ -496,9 +492,7 @@ const App = () => {
             <Paginator totalPages={totalPages} currentPage={currentPage} onPageChange={handlePageChange} />
           </div>
         </div>
-        {(activeItem && activeTab==='BOOK_LIST' && isBook(activeItem)) && (<BookDetailedWindow book={activeItem} tabLists={tabLists} updateItem={updateItemInLists} addItemToListId={addItemToList} removeItemFromListId={removeItemFromList} taskService={taskService} closeDetails={() => setActiveItem(undefined)} />)}
-        {(activeItem && activeTab==='MOVIE_LIST' && isMovie(activeItem)) && (<MovieDetailedWindow movie={activeItem} tabLists={tabLists} updateItem={updateItemInLists} addItemToListId={addItemToList} removeItemFromListId={removeItemFromList} taskService={taskService} closeDetails={() => setActiveItem(undefined)} />)}
-        {(activeItem && activeTab==='GAME_LIST' && isGame(activeItem)) && (<GameDetailedWindow game={activeItem} tabLists={tabLists} updateItem={updateItemInLists} addItemToListId={addItemToList} removeItemFromListId={removeItemFromList} taskService={taskService} closeDetails={() => setActiveItem(undefined)} />)}
+        {(activeItem && mediaTypeOfItem(activeItem)?.listType === activeTab) && (<DetailedWindow item={activeItem} tabLists={tabLists} updateItem={updateItemInLists} addItemToListId={addItemToList} removeItemFromListId={removeItemFromList} taskService={taskService} closeDetails={() => setActiveItem(undefined)} />)}
       </div>
       )}
     </div>
