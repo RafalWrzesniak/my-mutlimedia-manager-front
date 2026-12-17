@@ -143,24 +143,27 @@
     return '';
   }
 
-  function isEncoded(text) {
+  // Some titles come URL-encoded from the backend. A stray "%" would make decodeURIComponent throw,
+  // so fall back to the raw text.
+  function decodeTitle(text) {
+    if (typeof text !== 'string') {
+      return text;
+    }
     try {
-      return decodeURIComponent(text) !== text;
+      return decodeURIComponent(text);
     } catch {
-      return true;
+      return text;
     }
   }
 
-  function decodeItem(item) {
-     if(isEncoded(item.title)) {
-       item.title = decodeURIComponent(item.title)
-     }
-     return item;
-   }
+  // Title to show for any item: Polish title for movies, title otherwise.
+  function displayTitle(item) {
+    return decodeTitle(item.polishTitle ? item.polishTitle : item.title);
+  }
 
    function isDesktop() {
     return window.innerWidth > 600;
    }
 
   export { tabToApi, tabToListObjects, getListsForTab, formatDate, todayIsoDate, formatTime, listToString, isAllContentList,
-     isBook, isGame, getFinishedOn, itemToApi, isMovie, isEncoded, decodeItem, isDesktop, getAllListItems}
+     isBook, isGame, getFinishedOn, itemToApi, isMovie, decodeTitle, displayTitle, isDesktop, getAllListItems}

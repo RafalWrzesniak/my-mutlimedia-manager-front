@@ -1,7 +1,6 @@
 import { useState, useEffect } from 'react';
 import '../../css/loader.css';
 import { RingLoader } from 'react-spinners';
-import ProgressBar from "@ramonak/react-progress-bar";
 
 const InitLoader = ({ loading }) => {
     const [progress, setProgress] = useState(0);
@@ -23,15 +22,11 @@ const InitLoader = ({ loading }) => {
     return (
         <div className={`loader-container ${loading ? 'visible' : ''}`}>
             <RingLoader color={'#69c5e9'} loading={loading} size={130} />
-            <ProgressBar completed={progress}
-                         isLabelVisible={false}
-                         width={'200px'}
-                         height={'10px'}
-                         bgColor={'rgba(105,197,233,0.7)'}
-                         baseBgColor={'#212121'}
-                         margin={'70px 0px 0px 30px'}
-                         transitionDuration={'0.1s'}
-                         animateOnRender={true} />
+            {/* Plain progress bar: @ramonak/react-progress-bar crashed the app under Vite (nested CommonJS default export). */}
+            <div className="init-progress" role="progressbar" aria-label="Ładowanie" aria-valuemin={0} aria-valuemax={100}
+                 aria-valuenow={Math.min(progress, 100)}>
+                <div className="init-progress-fill" style={{ width: `${Math.min(progress, 100)}%` }} />
+            </div>
         </div>
     );
 };

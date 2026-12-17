@@ -6,7 +6,7 @@ import jsxA11y from 'eslint-plugin-jsx-a11y';
 import prettier from 'eslint-config-prettier';
 
 export default [
-  { ignores: ['build', 'coverage', 'node_modules'] },
+  { ignores: ['build', 'coverage', 'node_modules', 'playwright-report', 'test-results', 'build-e2e'] },
   js.configs.recommended,
   react.configs.flat.recommended,
   react.configs.flat['jsx-runtime'],
@@ -38,6 +38,12 @@ export default [
   {
     files: ['**/*.test.{js,jsx}', 'src/setupTests.js', 'src/test/**'],
     languageOptions: { globals: { ...globals.node, ...globals.vitest } },
+  },
+  {
+    files: ['e2e/**', 'playwright.config.js'],
+    languageOptions: { globals: { ...globals.node } },
+    // Playwright fixtures are named `use`, which the hooks rules mistake for a hook.
+    rules: { 'react-hooks/rules-of-hooks': 'off' },
   },
   prettier,
 ];

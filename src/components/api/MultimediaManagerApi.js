@@ -1,45 +1,31 @@
-import { get, post, deleteCall } from './AxiosApi';
+import { http } from './httpClient';
 
-const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:8080';
+// Every function resolves with the response body and rejects when the request fails.
 
-// Builds an API URL with every query parameter encoded. Parameters that are undefined or null are left out.
-function apiUrl(path, params = {}) {
-  const query = new URLSearchParams();
-  for (const [name, value] of Object.entries(params)) {
-    if (value !== undefined && value !== null) {
-      query.append(name, value);
-    }
-  }
-  const queryString = query.toString();
-  return `${API_URL}${path}${queryString ? `?${queryString}` : ''}`;
+async function getData(url, params) {
+  const response = await http.get(url, { params });
+  return response.data;
 }
 
-function getResponseData(response) {
-  return response ? response.data : null;
+async function postData(url, params, body = {}) {
+  const response = await http.post(url, body, { params });
+  return response.data;
 }
 
-const registerInApp = async (userId, preferredUsername, email, onSuccess = () => {}, onFailure = () => {}) => {
-  await post(apiUrl('/user/register', { username: userId, preferredUsername, email }), {}, onSuccess, onFailure);
-};
+async function deleteData(url, params) {
+  const response = await http.delete(url, { params });
+  return response.data;
+}
 
-const getUserListInfo = async (syncInfo) => {
-  const response = await post(apiUrl('/user/lists'), syncInfo);
-  return getResponseData(response);
-};
+export const registerInApp = (userId, preferredUsername, email) =>
+  postData('/user/register', { username: userId, preferredUsername, email });
 
-const getListById = async (
-  listId,
-  apiType,
-  page,
-  direction,
-  sortKey,
-  pageSize,
-  propertyName,
-  valueToFind,
-  onSuccess = () => {},
-  onFailure = () => {},
-) => {
-  const url = apiUrl(`/${apiType}/list`, {
+export const getUserListInfo = (syncRequest) => postData('/user/lists', undefined, syncRequest);
+
+export const sendSyncInfo = (syncInfo) => postData('/user/sync', undefined, syncInfo);
+
+export const getListById = ({ listId, apiType, page, direction, sortKey, pageSize, propertyName, valueToFind }) =>
+  getData(`/${apiType}/list`, {
     listId,
     direction: direction || 'ASC',
     sortKey: sortKey || 'id',
@@ -48,86 +34,38 @@ const getListById = async (
     propertyName: propertyName || undefined,
     value: valueToFind || undefined,
   });
-  const response = await get(url, onSuccess, onFailure);
-  return getResponseData(response);
-};
 
-const createBookFromUrl = (bookUrl, listId, bookFormat, onSuccess = () => {}, onFailure = () => {}) => {
-  const url = apiUrl('/book/createBookUrl', {
-    url: bookUrl,
-    listId: listId || undefined,
-    bookFormat: bookFormat || undefined,
-  });
-  post(url, {}, onSuccess, onFailure);
-};
+// `variant` is the book format or the game platform; movies have none.
+export function createItemFromUrl(apiType, url, listId, variant) {
+  const list = listId || undefined;
+  const option = variant || undefined;
+  if (apiType === 'book') {
+    return postData('/book/createBookUrl', { url, listId: list, bookFormat: option });
+  }
+  if (apiType === 'game') {
+    return postData('/game/createGameUrl', { url, listId: list, gamePlatform: option });
+  }
+  return postData('/movie/create', { url, listId: list });
+}
 
-const createGameFromUrl = (gameUrl, listId, platform, onSuccess = () => {}, onFailure = () => {}) => {
-  const url = apiUrl('/game/createGameUrl', {
-    url: gameUrl,
-    listId: listId || undefined,
-    gamePlatform: platform || undefined,
-  });
-  post(url, {}, onSuccess, onFailure);
-};
+export const createNewList = (listName, apiType) => postData(`/${apiType}/list`, { listName });
 
-const createMovieFromUrl = (movieUrl, listId, onSuccess = () => {}, onFailure = () => {}) => {
-  post(apiUrl('/movie/create', { url: movieUrl, listId: listId || undefined }), {}, onSuccess, onFailure);
-};
+export const renameListOnServer = (newListName, listId, apiType) =>
+  postData(`/${apiType}/list/rename`, { listId, newListName });
 
-const createNewList = async (listName, apiType, onSuccess = () => {}, onFailure = () => {}) => {
-  post(apiUrl(`/${apiType}/list`, { listName }), {}, onSuccess, onFailure);
-};
+export const removeListFromUser = (listId, apiType) => deleteData(`/${apiType}/list`, { listId });
 
-const addItemToList = async (itemId, listId, apiType, onSuccess = () => {}) => {
-  post(apiUrl(`/${apiType}/list/add`, { listId, productId: itemId }), {}, onSuccess);
-};
+export const addItemToList = (itemId, listId, apiType) =>
+  postData(`/${apiType}/list/add`, { listId, productId: itemId });
 
-const removeItemFromList = async (itemId, listId, apiType, onSuccess = () => {}) => {
-  deleteCall(apiUrl(`/${apiType}/list/remove`, { listId, productId: itemId }), onSuccess);
-};
+export const removeItemFromList = (itemId, listId, apiType) =>
+  deleteData(`/${apiType}/list/remove`, { listId, productId: itemId });
 
-const setBookFormat = async (bookId, bookFormat, onSuccess = () => {}) => {
-  post(apiUrl('/book/format', { bookId, bookFormat }), {}, onSuccess);
-};
+export const setBookFormat = (bookId, bookFormat) => postData('/book/format', { bookId, bookFormat });
 
-const setGamePlatform = async (gameId, gamePlatform, onSuccess = () => {}) => {
-  post(apiUrl('/game/platform', { gameId, gamePlatform }), {}, onSuccess);
-};
+export const setGamePlatform = (gameId, gamePlatform) => postData('/game/platform', { gameId, gamePlatform });
 
-const finishItem = async (itemId, finishDate, spentTime, apiType, onSuccess = () => {}) => {
-  const url =
-    apiType === 'game'
-      ? apiUrl('/game/finishGame', { gameId: itemId, finishDate, playedHours: spentTime })
-      : apiUrl(`/${apiType}/finish`, { id: itemId, finishDate });
-  await post(url, {}, onSuccess);
-};
-
-const renameListOnServer = async (newListName, listId, apiType, onSuccess = () => {}, onFailure = () => {}) => {
-  post(apiUrl(`/${apiType}/list/rename`, { listId, newListName }), {}, onSuccess, onFailure);
-};
-
-const removeListFromUser = async (listId, apiType, onSuccess = () => {}, onFailure = () => {}) => {
-  deleteCall(apiUrl(`/${apiType}/list`, { listId }), onSuccess, onFailure);
-};
-
-const sendSyncInfo = async (syncInfo, onSuccess = () => {}, onFailure = () => {}) => {
-  await post(apiUrl('/user/sync'), syncInfo, onSuccess, onFailure);
-};
-
-export {
-  getUserListInfo,
-  getListById,
-  createBookFromUrl,
-  createGameFromUrl,
-  removeListFromUser,
-  createMovieFromUrl,
-  createNewList,
-  sendSyncInfo,
-  addItemToList,
-  removeItemFromList,
-  setBookFormat,
-  setGamePlatform,
-  finishItem,
-  registerInApp,
-  renameListOnServer,
-};
+export const finishItem = (itemId, finishDate, spentTime, apiType) =>
+  apiType === 'game'
+    ? postData('/game/finishGame', { gameId: itemId, finishDate, playedHours: spentTime })
+    : postData(`/${apiType}/finish`, { id: itemId, finishDate });

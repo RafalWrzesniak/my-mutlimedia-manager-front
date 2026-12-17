@@ -48,4 +48,16 @@ describe('SynchronizationService', () => {
     expect(JSON.parse(localStorage.getItem('syncLastModifiedLists'))).toEqual(['b']);
     expect(JSON.parse(localStorage.getItem('allUserLists'))).toEqual(lists);
   });
+
+  it('clears the local cache when the server does not accept the sync info', async () => {
+    server.use(http.post(`${API}/user/sync`, () => new HttpResponse(null, { status: 500 })));
+    vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const service = SynchronizationService(lists);
+    service.setCurrentListsAsSynchronized(lists);
+
+    await service.storeAndSendSyncInfo(['b']);
+
+    expect(localStorage.getItem('allUserLists')).toBeNull();
+    expect(localStorage.getItem('syncTimestamp')).toBeNull();
+  });
 });

@@ -19,10 +19,13 @@ const AddListDialog = ({ isOpen, onClose, activeApi, addNewList, taskService }) 
       return;
     }
     taskService.setTask('Dodaję nową listę "'+inputListName+'"', true)
-    createNewList(inputListName, tabToApi(activeApi), response => {
-      addNewList(response.data);
-      taskService.setTask('Utworzono nową listę "'+inputListName+'"');
-    }, () => taskService.setTask('Nie udało się utworzyć listy "'+inputListName+'"'));
+    const listName = inputListName;
+    createNewList(listName, tabToApi(activeApi))
+      .then(list => {
+        addNewList(list);
+        taskService.setTask(`Utworzono nową listę "${listName}"`);
+      })
+      .catch(error => taskService.setError(error, `Nie udało się utworzyć listy "${listName}"`));
     setInputListName('');
     onClose();
   };

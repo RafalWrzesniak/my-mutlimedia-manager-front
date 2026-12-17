@@ -9,6 +9,9 @@ frontend:
         - yarn install
         - yarn lint
         - yarn test
+        # Browser tests of the production build, without a backend (e2e/). CI=true selects Playwright's Chromium.
+        - npx playwright install chromium
+        - CI=true yarn e2e
     build:
       commands:
         - yarn run build

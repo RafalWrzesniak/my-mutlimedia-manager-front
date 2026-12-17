@@ -9,7 +9,7 @@ import { IoCheckmarkDoneSharp } from 'react-icons/io5';
 import { IoIosCloseCircleOutline } from "react-icons/io";
 
 
-const ItemToolbar = ({ lists, item, addItemToListId, removeItemFromListId, updateItem, closeDetails }) => {
+const ItemToolbar = ({ lists, item, addItemToListId, removeItemFromListId, updateItem, taskService, closeDetails }) => {
   
   const [initDropdownLists, setInitDropdownLists] = useState([]);
   const [selectedBookFormat, setSelectedBookFormat] = useState('');
@@ -23,11 +23,13 @@ const ItemToolbar = ({ lists, item, addItemToListId, removeItemFromListId, updat
 
   const addItemToListFunc = (list) => {
     addItemToList(item.id, list.value, tabToApi(list.listType))
+      .catch(error => taskService.setError(error, `Nie udało się zapisać na serwerze dodania do listy "${list.label}"`));
     addItemToListId(item, list.value)
   };
 
   const removeItemFromListFunc = (list) => {
     removeItemFromList(item.id, list.value, tabToApi(list.listType))
+      .catch(error => taskService.setError(error, `Nie udało się zapisać na serwerze usunięcia z listy "${list.label}"`));
     removeItemFromListId(item, list.value)
   };
     
@@ -46,6 +48,7 @@ const ItemToolbar = ({ lists, item, addItemToListId, removeItemFromListId, updat
     let newBookFormat = event.target.value;
     setSelectedBookFormat(newBookFormat);
     setBookFormat(item.id, newBookFormat)
+      .catch(error => taskService.setError(error, 'Nie udało się zapisać formatu książki'));
     updateItem({ ...item, bookFormat: newBookFormat });
   }
 
@@ -53,6 +56,7 @@ const ItemToolbar = ({ lists, item, addItemToListId, removeItemFromListId, updat
     let newGamePlatform = event.target.value;
     setSelectedGamePlatform(newGamePlatform);
     setGamePlatform(item.id, newGamePlatform)
+      .catch(error => taskService.setError(error, 'Nie udało się zapisać platformy gry'));
     updateItem({ ...item, userGamePlatform: newGamePlatform });
   }
 
@@ -73,7 +77,13 @@ const ItemToolbar = ({ lists, item, addItemToListId, removeItemFromListId, updat
   
   const acceptFinishedOn = async () => {
     if(finishedOnDate !== getFinishedOn(item) || timeSpent !== item.playedHours) {
-      await finishItem(item.id, finishedOnDate, timeSpent, itemToApi(item));
+      try {
+        await finishItem(item.id, finishedOnDate, timeSpent, itemToApi(item));
+      } catch (error) {
+        taskService.setError(error, 'Nie udało się zapisać daty ukończenia');
+        setShowingFinishButton(false);
+        return;
+      }
       const finishedItem = { ...item, finishedOn: finishedOnDate };
       if(isBook(item)) {
         finishedItem.readOn = finishedOnDate;

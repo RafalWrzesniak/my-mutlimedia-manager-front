@@ -9,12 +9,18 @@ const SynchronizationService = (defaultAllUserLists) => {
       syncTimestamp: isoCurrentDate,
       changedListIds: changedListIds
     }
-    sendSyncInfo(syncInfo).then(() => {
-      localStorage.setItem('syncTimestamp', isoCurrentDate);
-      localStorage.setItem('syncLastModifiedLists', JSON.stringify(changedListIds))
-      localStorage.setItem('allUserLists', JSON.stringify(newUserListsData ? newUserListsData : defaultAllUserLists));
-    })
-    console.log('Updated sync info on ' + isoCurrentDate)
+    return sendSyncInfo(syncInfo)
+      .then(() => {
+        localStorage.setItem('syncTimestamp', isoCurrentDate);
+        localStorage.setItem('syncLastModifiedLists', JSON.stringify(changedListIds))
+        localStorage.setItem('allUserLists', JSON.stringify(newUserListsData ? newUserListsData : defaultAllUserLists));
+      })
+      .catch((error) => {
+        // Other devices will not learn which lists changed, and the local cache no longer matches
+        // what the server knows. Dropping it makes the next start fetch everything again.
+        console.warn('Sync info was not saved on the server, clearing the local cache', error);
+        clearLocalData();
+      });
   };
 
   const getCurrentSyncInfo = () => {

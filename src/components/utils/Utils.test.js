@@ -1,5 +1,6 @@
 import {
-  decodeItem,
+  decodeTitle,
+  displayTitle,
   formatDate,
   formatTime,
   getAllListItems,
@@ -171,9 +172,24 @@ describe('listToString', () => {
   });
 });
 
-describe('decodeItem', () => {
-  it('decodes an encoded title once', () => {
-    expect(decodeItem({ title: 'Ogniem%20i%20mieczem' }).title).toBe('Ogniem i mieczem');
-    expect(decodeItem({ title: 'Plain' }).title).toBe('Plain');
+describe('decodeTitle', () => {
+  it('decodes URL-encoded titles', () => {
+    expect(decodeTitle('Ogniem%20i%20mieczem')).toBe('Ogniem i mieczem');
+    expect(decodeTitle('Plain')).toBe('Plain');
+  });
+
+  it('keeps titles that are not valid URL encoding', () => {
+    expect(decodeTitle('100% Wolf')).toBe('100% Wolf');
+  });
+
+  it('passes non-strings through', () => {
+    expect(decodeTitle(undefined)).toBeUndefined();
+  });
+});
+
+describe('displayTitle', () => {
+  it('prefers the Polish title', () => {
+    expect(displayTitle({ title: 'Org', polishTitle: 'Polski%20tytu%C5%82' })).toBe('Polski tytuł');
+    expect(displayTitle({ title: '50% off' })).toBe('50% off');
   });
 });

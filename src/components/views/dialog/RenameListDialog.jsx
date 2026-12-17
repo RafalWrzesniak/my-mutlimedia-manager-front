@@ -22,10 +22,13 @@ const RenameListDialog = ({ isOpen, onClose, activeApi, activeList, renameList, 
     }
     const oldName = currentName;
     const name = newListName;
-    renameListOnServer(name, activeList, tabToApi(activeApi), () => {
-      renameList(activeList, name);
-      taskService.setTask(`Zmieniłeś nazwę listy z '${oldName}' na '${name}'`);
-    }, () => taskService.setTask(`Nie udało się zmienić nazwy listy z '${oldName}' na '${name}'`))
+    const listId = activeList;
+    renameListOnServer(name, listId, tabToApi(activeApi))
+      .then(() => {
+        renameList(listId, name);
+        taskService.setTask(`Zmieniłeś nazwę listy z '${oldName}' na '${name}'`);
+      })
+      .catch(error => taskService.setError(error, `Nie udało się zmienić nazwy listy z '${oldName}' na '${name}'`));
     setNewListName('');
     onClose();
   };

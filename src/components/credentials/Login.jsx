@@ -2,6 +2,7 @@ import { useState } from 'react';
 import '../../css/login.css';
 import { AuthenticationDetails, CognitoUser, CognitoUserPool, CognitoUserAttribute } from 'amazon-cognito-identity-js';
 import {registerInApp} from "../api/MultimediaManagerApi";
+import { setToken } from "../api/httpClient";
 
 const Login = ({ onSuccessfulLogin, taskService }) => {
   
@@ -45,10 +46,16 @@ const Login = ({ onSuccessfulLogin, taskService }) => {
     cognitoUser.authenticateUser(authenticationDetails, {
       onSuccess: async (session) => {
         let usernameToDisplay = session.idToken.payload.preferred_username;
-        localStorage.setItem('authorizationBearer', session.idToken.jwtToken);
+        setToken(session.idToken.jwtToken);
         if(shouldRegisterNewUser()) {
           taskService.setTask('Inicjalizuje konto...', true)
-          await registerInApp(localStorage.getItem('registrationDataUserId'), localStorage.getItem('registrationDataUsername'), localStorage.getItem('registrationDataEmail'));
+          try {
+            await registerInApp(localStorage.getItem('registrationDataUserId'), localStorage.getItem('registrationDataUsername'), localStorage.getItem('registrationDataEmail'));
+          } catch (error) {
+            // Keep the registration data so the next login tries again.
+            taskService.setError(error, 'Nie udało się zainicjalizować konta. Spróbuj zalogować się ponownie.');
+            return;
+          }
           localStorage.removeItem('registrationDataUsername')
           localStorage.removeItem('registrationDataUserId')
           localStorage.removeItem('registrationDataEmail')

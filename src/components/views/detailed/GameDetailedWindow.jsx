@@ -1,16 +1,16 @@
 import '../../../css/detailed-window.css';
-import { formatDate, listToString } from '../../utils/Utils';
+import { decodeTitle, formatDate, listToString } from '../../utils/Utils';
 import DetailedField from './DetailedField';
 import ItemToolbar from './ItemToolbar';
 
-const GameDetailedWindow = ({ game, tabLists, updateItem, addItemToListId, removeItemFromListId, closeDetails }) => {
+const GameDetailedWindow = ({ game, tabLists, updateItem, addItemToListId, removeItemFromListId, taskService, closeDetails }) => {
   return (
     <div className="detailed-window">
-    <ItemToolbar item={game} lists={tabLists} updateItem={updateItem} addItemToListId={addItemToListId} removeItemFromListId={removeItemFromListId} closeDetails={closeDetails} />
+    <ItemToolbar item={game} lists={tabLists} updateItem={updateItem} addItemToListId={addItemToListId} removeItemFromListId={removeItemFromListId} taskService={taskService} closeDetails={closeDetails} />
       <img className="image" src={game.webImageUrl} alt="game cover" />
       <div className="title">
         <a href={game.gryOnlineUrl} target="_blank" rel="noopener noreferrer">
-          {decodeURIComponent(game.title)}
+          {decodeTitle(game.title)}
         </a>
       </div>
       <div className="detailed-fields">

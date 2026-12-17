@@ -1,7 +1,7 @@
 import { IoCheckmarkDoneSharp } from 'react-icons/io5';
 import { AiOutlineFieldTime } from 'react-icons/ai';
 import '../../css/item.css';
-import { formatDate, getFinishedOn } from '../utils/Utils';
+import { displayTitle, formatDate, getFinishedOn } from '../utils/Utils';
 
 const Item = ({ product, isActive, onItemClick, showTitle }) => {
 
@@ -21,7 +21,7 @@ const Item = ({ product, isActive, onItemClick, showTitle }) => {
             )}
             <div className={`item-overlay${showTitle ? '-static' : ''}`}>
               <span className={"item-title"}>
-                {decodeURIComponent(product.polishTitle ? product.polishTitle : product.title)}
+                {displayTitle(product)}
               </span>
             </div>
           </div>

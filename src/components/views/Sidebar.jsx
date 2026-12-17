@@ -32,12 +32,9 @@ const Sidebar = ({ lists, activeList, onListChange, activeApi, addNewList, renam
   const removeList = () => {
     const list = getCurrentList();
     taskService.setTask(`Usuwam listę "${list.name}"`, true);
-    removeListFromUser(
-      list.id,
-      tabToApi(activeApi),
-      () => removeListInApp(list.id),
-      () => taskService.setTask(`Nie udało się usunąć listy "${list.name}"`),
-    );
+    removeListFromUser(list.id, tabToApi(activeApi))
+      .then(() => removeListInApp(list.id))
+      .catch(error => taskService.setError(error, `Nie udało się usunąć listy "${list.name}"`));
   }
 
   const getCurrentList = () => {

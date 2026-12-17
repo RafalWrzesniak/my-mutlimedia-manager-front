@@ -6,7 +6,7 @@ import { cognito, session } from '../../test/cognitoMock';
 
 vi.mock('amazon-cognito-identity-js', () => import('../../test/cognitoMock'));
 
-const taskService = { setTask: vi.fn(), clearTask: vi.fn() };
+const taskService = { setTask: vi.fn(), setError: vi.fn(), clearTask: vi.fn() };
 
 beforeEach(() => {
   cognito.authenticate.mockReset();
@@ -94,5 +94,27 @@ describe('Login', () => {
       email: 'ala@example.com',
     });
     expect(localStorage.getItem('registrationDataUserId')).toBeNull();
+  });
+
+  it('does not continue when the app registration fails and retries on the next login', async () => {
+    cognito.signUp.mockImplementation((email, password, attrs, validation, cb) => cb(null, { userSub: 'sub-1' }));
+    cognito.authenticate.mockImplementation((_, cb) => cb.onSuccess(session('Alicja')));
+    server.use(http.post(`${API}/user/register`, () => new HttpResponse(null, { status: 500 })));
+    const onSuccessfulLogin = vi.fn();
+    render(<Login onSuccessfulLogin={onSuccessfulLogin} taskService={taskService} />);
+
+    await fillRegistration({ username: 'Alicja' });
+    await userEvent.type(screen.getByPlaceholderText('Adres email'), 'ala@example.com');
+    await userEvent.type(screen.getByPlaceholderText('Hasło'), 'Secret1!');
+    await userEvent.click(screen.getByRole('button', { name: 'Zaloguj' }));
+
+    await vi.waitFor(() =>
+      expect(taskService.setError).toHaveBeenCalledWith(
+        expect.anything(),
+        'Nie udało się zainicjalizować konta. Spróbuj zalogować się ponownie.',
+      ),
+    );
+    expect(onSuccessfulLogin).not.toHaveBeenCalled();
+    expect(localStorage.getItem('registrationDataUserId')).toBe('sub-1');
   });
 });

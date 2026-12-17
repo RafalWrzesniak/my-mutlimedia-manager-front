@@ -10,7 +10,7 @@ beforeEach(() => {
 });
 
 describe('MultimediaManagerApi', () => {
-  it('sends the stored bearer token', async () => {
+  it('sends the stored bearer token and resolves with the body', async () => {
     localStorage.setItem('authorizationBearer', 'jwt-token');
     let authorization;
     server.use(
@@ -22,16 +22,26 @@ describe('MultimediaManagerApi', () => {
 
     expect(await api.getUserListInfo({ syncInfo: {} })).toEqual({ allLists: [] });
     expect(authorization).toBe('jwt-token');
+    expect(lastRequest().body).toEqual({ syncInfo: {} });
   });
 
   it('builds the list query with defaults', async () => {
-    await api.getListById('l1', 'book');
+    await api.getListById({ listId: 'l1', apiType: 'book' });
     expect(lastRequest().path).toBe('/book/list');
     expect(lastRequest().params).toEqual({ listId: 'l1', direction: 'ASC', sortKey: 'id', page: '0', pageSize: '30' });
   });
 
   it('passes sorting, paging and search parameters', async () => {
-    await api.getListById('l1', 'movie', 2, 'DESC', 'polishTitle', 30, 'polishTitle', 'Lot');
+    await api.getListById({
+      listId: 'l1',
+      apiType: 'movie',
+      page: 2,
+      direction: 'DESC',
+      sortKey: 'polishTitle',
+      pageSize: 30,
+      propertyName: 'polishTitle',
+      valueToFind: 'Lot',
+    });
     expect(lastRequest().params).toEqual({
       listId: 'l1',
       direction: 'DESC',
@@ -46,7 +56,7 @@ describe('MultimediaManagerApi', () => {
   it.each([
     [
       'search value',
-      () => api.getListById('l1', 'book', 0, 'ASC', 'title', 30, 'title', 'Tom & Jerry #1'),
+      () => api.getListById({ listId: 'l1', apiType: 'book', propertyName: 'title', valueToFind: 'Tom & Jerry #1' }),
       'value',
       'Tom & Jerry #1',
     ],
@@ -65,8 +75,21 @@ describe('MultimediaManagerApi', () => {
     ],
   ])('encodes the %s', async (_, call, param, expected) => {
     await call();
-    await vi.waitFor(() => expect(lastRequest()).toBeDefined());
     expect(lastRequest().params[param]).toBe(expected);
+  });
+
+  it.each([
+    ['book', 'Paper', '/book/createBookUrl', { url: 'u', listId: 'l1', bookFormat: 'Paper' }],
+    ['game', 'PC', '/game/createGameUrl', { url: 'u', listId: 'l1', gamePlatform: 'PC' }],
+    ['movie', 'ignored', '/movie/create', { url: 'u', listId: 'l1' }],
+  ])('creates a %s from a URL', async (apiType, variant, path, params) => {
+    await api.createItemFromUrl(apiType, 'u', 'l1', variant);
+    expect(lastRequest()).toMatchObject({ method: 'POST', path, params });
+  });
+
+  it('leaves out an empty list and variant when creating from a URL', async () => {
+    await api.createItemFromUrl('book', 'u', '', '');
+    expect(lastRequest().params).toEqual({ url: 'u' });
   });
 
   it('uses the game-specific finish endpoint', async () => {
@@ -83,26 +106,13 @@ describe('MultimediaManagerApi', () => {
     expect(lastRequest().params).toEqual({ id: 'https://lubimyczytac.pl/ksiazka/1', finishDate: '2024-05-02' });
   });
 
-  it('calls onSuccess with the response and returns its data', async () => {
-    server.use(http.get(`${API}/book/list`, () => HttpResponse.json({ productsNumber: 3 })));
-    const onSuccess = vi.fn();
-    const data = await api.getListById('l1', 'book', 0, 'ASC', 'id', 30, undefined, undefined, onSuccess);
-    expect(data).toEqual({ productsNumber: 3 });
-    expect(onSuccess.mock.calls[0][0].data).toEqual({ productsNumber: 3 });
-  });
-
-  it('calls onFailure when the server fails', async () => {
+  it('rejects when the server fails', async () => {
     server.use(http.get(`${API}/book/list`, () => new HttpResponse(null, { status: 500 })));
-    vi.spyOn(console, 'log').mockImplementation(() => {});
-    const onFailure = vi.fn();
-    await api.getListById('l1', 'book', 0, 'ASC', 'id', 30, undefined, undefined, undefined, onFailure);
-    expect(onFailure).toHaveBeenCalled();
+    await expect(api.getListById({ listId: 'l1', apiType: 'book' })).rejects.toThrow();
   });
 
-  it('removes a list only after the server confirms it', async () => {
-    const onSuccess = vi.fn();
-    await api.removeListFromUser('l1', 'book', onSuccess);
-    await vi.waitFor(() => expect(onSuccess).toHaveBeenCalled());
+  it('removes a list with DELETE', async () => {
+    await api.removeListFromUser('l1', 'book');
     expect(lastRequest()).toMatchObject({ method: 'DELETE', path: '/book/list', params: { listId: 'l1' } });
   });
 });

@@ -1,9 +1,15 @@
 import { useState } from 'react';
 import Modal from 'react-modal';
 import '../../../css/add-item-dialog.css';
-import { createBookFromUrl, createGameFromUrl, createMovieFromUrl } from '../../api/MultimediaManagerApi';
+import { createItemFromUrl } from '../../api/MultimediaManagerApi';
 import RegularButton from '../../basic/RegularButton';
-import { isBook, isGame, isMovie } from '../../utils/Utils';
+import { displayTitle, isBook, isGame, isMovie } from '../../utils/Utils';
+
+const PRODUCT_NAMES = {
+  book: { adding: 'książkę', failed: 'książki' },
+  game: { adding: 'grę', failed: 'gry' },
+  movie: { adding: 'film', failed: 'filmu' },
+};
 
 const AddItemDialog = ({ isOpen, onClose, lists, activeApi, addItemToListId, taskService }) => {
 
@@ -47,35 +53,21 @@ const AddItemDialog = ({ isOpen, onClose, lists, activeApi, addItemToListId, tas
     if(!inputUrl.trim()) {
       return;
     }
-    if(activeApi === 'book') {
-      let task = 'Dodaję książkę z linku: ' + inputUrl;
-      taskService.setTask(task, true);
-      createBookFromUrl(inputUrl, selectedList, platformOrVersion, onSuccessAddItem,  (failureResponse) => onFailAddItem(failureResponse, 'książki'))
-    } else if(activeApi === 'game') {
-      let task = 'Dodaję grę z linku: ' + inputUrl;
-      taskService.setTask(task, true);
-      createGameFromUrl(inputUrl, selectedList, platformOrVersion, onSuccessAddItem, (failureResponse) => onFailAddItem(failureResponse, 'gry'))
-    } else if(activeApi === 'movie') {
-      let task = 'Dodaję film z linku: ' + inputUrl;
-      taskService.setTask(task, true);
-      createMovieFromUrl(inputUrl, selectedList, onSuccessAddItem, (failureResponse) => onFailAddItem(failureResponse, 'filmu'))
+    const names = PRODUCT_NAMES[activeApi];
+    if(names) {
+      taskService.setTask(`Dodaję ${names.adding} z linku: ${inputUrl}`, true);
+      createItemFromUrl(activeApi, inputUrl, selectedList, platformOrVersion)
+        .then(onSuccessAddItem)
+        .catch(error => taskService.setError(error, `Nie udało utworzyć się ${names.failed} z podanego linku :(`));
     }
     setInputUrl('');
     setSelectedList('');
     onClose();
   };
 
-  const onFailAddItem = (response, product) => {
-    console.log(response)
-    let task = 'Nie udało utworzyć się ' + product + ' z podanego linku :(';
-    taskService.setTask(task);
-  }
-
-  const onSuccessAddItem = (response) => {
-    addItemToLists(response.data);
-    let title = response.data.polishTitle ? response.data.polishTitle : response.data.title;
-    let task = '"' + decodeURIComponent(title) + '" dodane do aplikacji';
-    taskService.setTask(task);
+  const onSuccessAddItem = (item) => {
+    addItemToLists(item);
+    taskService.setTask(`"${displayTitle(item)}" dodane do aplikacji`);
   }
 
   const getPlaceHolder = () => {

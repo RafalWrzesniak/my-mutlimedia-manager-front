@@ -1,9 +1,9 @@
 import '../../../css/detailed-window.css';
-import { formatDate, formatTime, listToString } from '../../utils/Utils';
+import { decodeTitle, formatDate, formatTime, listToString } from '../../utils/Utils';
 import DetailedField from './DetailedField';
 import ItemToolbar from './ItemToolbar';
 
-const MovieDetailedWindow = ({ movie, tabLists, updateItem, addItemToListId, removeItemFromListId, closeDetails }) => {
+const MovieDetailedWindow = ({ movie, tabLists, updateItem, addItemToListId, removeItemFromListId, taskService, closeDetails }) => {
 
   const prepareSeasonString = () => {
     let sezonString = 'sezon'
@@ -18,11 +18,11 @@ const MovieDetailedWindow = ({ movie, tabLists, updateItem, addItemToListId, rem
 
   return (
     <div className="detailed-window">
-    <ItemToolbar item={movie} lists={tabLists} updateItem={updateItem} addItemToListId={addItemToListId} removeItemFromListId={removeItemFromListId} closeDetails={closeDetails} />
+    <ItemToolbar item={movie} lists={tabLists} updateItem={updateItem} addItemToListId={addItemToListId} removeItemFromListId={removeItemFromListId} taskService={taskService} closeDetails={closeDetails} />
       <img className="image" src={movie.webImageUrl} alt="movie cover" />
       <div className="title">
         <a href={movie.filmwebUrl} target="_blank" rel="noopener noreferrer">
-          {decodeURIComponent(movie.polishTitle)}
+          {decodeTitle(movie.polishTitle)}
         </a>
       </div>
       <div className="detailed-fields">

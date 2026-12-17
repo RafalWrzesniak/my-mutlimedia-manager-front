@@ -1,4 +1,5 @@
 import { useState, useEffect, useRef } from 'react';
+import { onSessionExpired } from './components/api/httpClient';
 import Toolbar from './components/views/Toolbar';
 import Sidebar from './components/views/Sidebar';
 import TabMenu from './components/views/TabMenu';
@@ -12,7 +13,7 @@ import {
   isBook,
   isGame,
   isMovie,
-  decodeItem,
+  displayTitle,
   isDesktop,
   getAllListItems,
   isAllContentList,
@@ -65,6 +66,13 @@ const App = () => {
   const taskService = TaskService();
   const synchronizationService = SynchronizationService(allUserLists);
 
+  useEffect(() => onSessionExpired(() => {
+    setIsLoggedIn(false);
+    setActiveItem(undefined);
+    taskService.setTask('Sesja wygasła, zaloguj się ponownie');
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }), []);
+
   const handlePageChange = async (page) => {
     setCurrentPage(page);
     // Switching lists clears sortKey/sortDirection, which also means the default order (createdOn, ASC).
@@ -74,10 +82,22 @@ const App = () => {
       setDisplayedItemsWithPage(currentList.allItems, page)
     } else {
       taskService.setTask('Pobieram kolejną stronę...', true)
-      await getListById(activeList, tabToApi(activeTab), page, sortDirection, sortKey, PAGE_SIZE, searchInputData.propertyName, searchInputData.valueToFind, response => {
+      try {
+        const data = await getListById({
+          listId: activeList,
+          apiType: tabToApi(activeTab),
+          page,
+          direction: sortDirection,
+          sortKey,
+          pageSize: PAGE_SIZE,
+          propertyName: searchInputData.propertyName,
+          valueToFind: searchInputData.valueToFind,
+        });
         taskService.clearTask()
-        setDisplayedItemsFunc(tabToListObjects(response.data, activeTab));
-      }, () => taskService.setTask('Nie udało się pobrać danych :( Spróbuj odświeżyć stronę'));
+        setDisplayedItemsFunc(tabToListObjects(data, activeTab));
+      } catch (error) {
+        taskService.setError(error, 'Nie udało się pobrać danych :( Spróbuj odświeżyć stronę');
+      }
     }
   };
 
@@ -109,12 +129,24 @@ const App = () => {
       }
       let currentList = tabLists.filter(listFromTab => listFromTab.id === activeList)[0];
       taskService.setTask('Sortuję listę...', true);
-      await getListById(currentList.id, tabToApi(activeTab), 0, sortDirection, sortKey, PAGE_SIZE, searchInputData.propertyName, searchInputData.valueToFind, response => {
-        setDisplayedItemsFunc(tabToListObjects(response.data, activeTab));
-        setTotalPages(Math.ceil(response.data.productsNumber / PAGE_SIZE));
+      try {
+        const data = await getListById({
+          listId: currentList.id,
+          apiType: tabToApi(activeTab),
+          page: 0,
+          direction: sortDirection,
+          sortKey,
+          pageSize: PAGE_SIZE,
+          propertyName: searchInputData.propertyName,
+          valueToFind: searchInputData.valueToFind,
+        });
+        setDisplayedItemsFunc(tabToListObjects(data, activeTab));
+        setTotalPages(Math.ceil(data.productsNumber / PAGE_SIZE));
         setCurrentPage(0);
         taskService.clearTask();
-      }, () => taskService.setTask('Nie udało się pobrać danych :( Spróbuj odświeżyć stronę'));
+      } catch (error) {
+        taskService.setError(error, 'Nie udało się pobrać danych :( Spróbuj odświeżyć stronę');
+      }
     }
     fetchSortedData();
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -213,17 +245,31 @@ const App = () => {
       })
       setTimeout(async function(){
         taskService.setTask('Szukam na tej liście: ' + valueToFind, true);
-        await getListById(currentList.id, tabToApi(activeTab), 0, sortDirection, sortKey, PAGE_SIZE, propertyName, valueToFind, response => {
-          setSearchInputData(prevState => {
-            if(valueToFind === prevState.valueToFind || !prevState.valueToFind) {
-              taskService.clearTask();
-              setCurrentPage(0);
-              setTotalPages(Math.ceil(response.data.productsNumber / PAGE_SIZE));
-              setDisplayedItemsFunc(tabToListObjects(response.data, activeTab));
-            }
-            return prevState;
-          })
-        }, () => taskService.setTask('Nie udało się pobrać danych :( Spróbuj odświeżyć stronę'));
+        let data;
+        try {
+          data = await getListById({
+            listId: currentList.id,
+            apiType: tabToApi(activeTab),
+            page: 0,
+            direction: sortDirection,
+            sortKey,
+            pageSize: PAGE_SIZE,
+            propertyName,
+            valueToFind,
+          });
+        } catch (error) {
+          taskService.setError(error, 'Nie udało się pobrać danych :( Spróbuj odświeżyć stronę');
+          return;
+        }
+        setSearchInputData(prevState => {
+          if(valueToFind === prevState.valueToFind || !prevState.valueToFind) {
+            taskService.clearTask();
+            setCurrentPage(0);
+            setTotalPages(Math.ceil(data.productsNumber / PAGE_SIZE));
+            setDisplayedItemsFunc(tabToListObjects(data, activeTab));
+          }
+          return prevState;
+        })
       }, 300);
 
     }
@@ -253,8 +299,8 @@ const App = () => {
       synchronizationService.setCurrentListsAsSynchronized(userListsData)
       setInitAllUserLists(userListsData)
       setWaitingForSync(false)
-    } catch {
-      taskService.setTask('Błąd serwera! Nie udało się pobrać danych :(');
+    } catch (error) {
+      taskService.setError(error, 'Błąd serwera! Nie udało się pobrać danych :(');
       setInitLoading(false);
     }
   };
@@ -311,7 +357,7 @@ const App = () => {
     }
     let updatedLists = getListsForTab(allUserLists, activeTab);
     setTabLists(updatedLists);
-    let task = 'Dodałeś "' + decodeURIComponent(item.polishTitle ? item.polishTitle : item.title) + '" do listy "' + list.name + '"'
+    let task = 'Dodałeś "' + displayTitle(item) + '" do listy "' + list.name + '"'
     taskService.setTask(task);
     synchronizationService.storeAndSendSyncInfo([listId], allUserLists)
   }
@@ -336,8 +382,7 @@ const App = () => {
     return tabLists.filter(list => list.id === listId)[0]
   }
 
-  const removeItemFromList = (itemToRemove, listId) => {
-    let item = decodeItem(itemToRemove);
+  const removeItemFromList = (item, listId) => {
     let list = tabLists.filter(appList => appList.id === listId)[0];
     let index = list.allItems.map(listItem => listItem.id).indexOf(item.id);
     if (index > -1) {
@@ -348,8 +393,7 @@ const App = () => {
     }
     let updatedLists = getListsForTab(allUserLists, activeTab);
     setTabLists(updatedLists);
-    let title = item.polishTitle ? item.polishTitle : item.title;
-    let task = 'Usunąłeś "' + title + '" z listy "' + findListById(listId).name + '"'
+    let task = 'Usunąłeś "' + displayTitle(item) + '" z listy "' + findListById(listId).name + '"'
     taskService.setTask(task);
     synchronizationService.storeAndSendSyncInfo([listId])
   }
@@ -382,13 +426,16 @@ const App = () => {
   }
 
   const refreshListsInApp = async () => {
-    taskService.setTask('Odświeżam listy w apliakcji..', true);
+    taskService.setTask('Odświeżam listy w aplikacji...', true);
     synchronizationService.clearLocalData();
-    let syncInfo = synchronizationService.getCurrentSyncInfo();
-    let fetchedUserListsData = await getUserListInfo(syncInfo);
-    let userListsData = fetchedUserListsData.allLists;
-    synchronizationService.setCurrentListsAsSynchronized(userListsData)
-    setInitAllUserLists(userListsData)
+    try {
+      let fetchedUserListsData = await getUserListInfo(synchronizationService.getCurrentSyncInfo());
+      let userListsData = fetchedUserListsData.allLists;
+      synchronizationService.setCurrentListsAsSynchronized(userListsData)
+      setInitAllUserLists(userListsData)
+    } catch (error) {
+      taskService.setError(error, 'Nie udało się odświeżyć list :(');
+    }
   }
 
   return (
@@ -449,9 +496,9 @@ const App = () => {
             <Paginator totalPages={totalPages} currentPage={currentPage} onPageChange={handlePageChange} />
           </div>
         </div>
-        {(activeItem && activeTab==='BOOK_LIST' && isBook(activeItem)) && (<BookDetailedWindow book={activeItem} tabLists={tabLists} updateItem={updateItemInLists} addItemToListId={addItemToList} removeItemFromListId={removeItemFromList} closeDetails={() => setActiveItem(undefined)} />)}
-        {(activeItem && activeTab==='MOVIE_LIST' && isMovie(activeItem)) && (<MovieDetailedWindow movie={activeItem} tabLists={tabLists} updateItem={updateItemInLists} addItemToListId={addItemToList} removeItemFromListId={removeItemFromList} closeDetails={() => setActiveItem(undefined)} />)}
-        {(activeItem && activeTab==='GAME_LIST' && isGame(activeItem)) && (<GameDetailedWindow game={activeItem} tabLists={tabLists} updateItem={updateItemInLists} addItemToListId={addItemToList} removeItemFromListId={removeItemFromList} closeDetails={() => setActiveItem(undefined)} />)}
+        {(activeItem && activeTab==='BOOK_LIST' && isBook(activeItem)) && (<BookDetailedWindow book={activeItem} tabLists={tabLists} updateItem={updateItemInLists} addItemToListId={addItemToList} removeItemFromListId={removeItemFromList} taskService={taskService} closeDetails={() => setActiveItem(undefined)} />)}
+        {(activeItem && activeTab==='MOVIE_LIST' && isMovie(activeItem)) && (<MovieDetailedWindow movie={activeItem} tabLists={tabLists} updateItem={updateItemInLists} addItemToListId={addItemToList} removeItemFromListId={removeItemFromList} taskService={taskService} closeDetails={() => setActiveItem(undefined)} />)}
+        {(activeItem && activeTab==='GAME_LIST' && isGame(activeItem)) && (<GameDetailedWindow game={activeItem} tabLists={tabLists} updateItem={updateItemInLists} addItemToListId={addItemToList} removeItemFromListId={removeItemFromList} taskService={taskService} closeDetails={() => setActiveItem(undefined)} />)}
       </div>
       )}
     </div>

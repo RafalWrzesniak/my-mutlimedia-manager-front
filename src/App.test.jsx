@@ -6,6 +6,7 @@ import App from './App';
 import { server, http, HttpResponse, API, requestsTo } from './test/server';
 import { cognito, session } from './test/cognitoMock';
 import { book, buildLists, todayIsoDateForTest } from './test/fixtures';
+import { setToken } from './components/api/httpClient';
 
 vi.mock('amazon-cognito-identity-js', () => import('./test/cognitoMock'));
 
@@ -263,6 +264,42 @@ describe('App', () => {
       });
     });
 
+    it('shows titles that contain a stray percent sign', async () => {
+      const lists = buildLists();
+      lists[0].bookWithUserDetailsDtos[0].title = '100% Wolf';
+      await loginAndLoad(lists);
+
+      expect(shownTitles()[0]).toBe('100% Wolf');
+    });
+
+    it('drops the local cache when the server does not accept a sync', async () => {
+      await loginAndLoad();
+      vi.spyOn(console, 'warn').mockImplementation(() => {});
+      server.use(
+        http.post(`${API}/book/list`, () =>
+          HttpResponse.json({ id: 'b-new', name: 'Nowa', listType: 'BOOK_LIST', bookWithUserDetailsDtos: [] }),
+        ),
+        http.post(`${API}/user/sync`, () => new HttpResponse(null, { status: 500 })),
+      );
+
+      await user.click(within(sidebar()).getByRole('button', { name: 'Dodaj' }));
+      await user.type(within(screen.getByRole('dialog')).getByRole('textbox'), 'Nowa{Enter}');
+
+      await vi.waitFor(() => expect(localStorage.getItem('allUserLists')).toBeNull());
+    });
+
+    it('returns to the login form when the session expires', async () => {
+      await loginAndLoad();
+      // A token whose exp claim is in the past.
+      setToken(`e30.${btoa(JSON.stringify({ exp: 1 }))}.sig`);
+
+      await user.selectOptions(screen.getByDisplayValue('Utworzono'), 'title');
+
+      expect(await screen.findByRole('heading', { name: 'Logowanie' })).toBeInTheDocument();
+      expect(screen.getByText('Sesja wygasła, zaloguj się ponownie')).toBeInTheDocument();
+      expect(requestsTo('GET', '/book/list')).toHaveLength(0);
+    });
+
     describe('item details', () => {
       it('opens and closes the details of an item', async () => {
         await loginAndLoad();
@@ -289,6 +326,19 @@ describe('App', () => {
           finishDate: todayIsoDateForTest(),
         });
         await vi.waitFor(() => expect(syncedLists()[0].bookWithUserDetailsDtos[0].readOn).toBe(todayIsoDateForTest()));
+      });
+
+      it('does not mark an item as finished when the server fails', async () => {
+        const { container } = await loginAndLoad();
+        vi.spyOn(console, 'error').mockImplementation(() => {});
+        server.use(http.post(`${API}/book/finish`, () => new HttpResponse(null, { status: 500 })));
+
+        await user.click(screen.getByRole('button', { name: 'Book 1' }));
+        await user.click(screen.getByRole('button', { name: 'Ukończ' }));
+        await user.click(container.querySelector('.finish-icon'));
+
+        expect(await screen.findByText('Nie udało się zapisać daty ukończenia')).toBeInTheDocument();
+        expect(screen.getByRole('button', { name: 'Ukończ' })).toBeInTheDocument();
       });
 
       it('changes the book format and stores it in the local cache', async () => {
