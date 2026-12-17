@@ -5,7 +5,7 @@ import userEvent from '@testing-library/user-event';
 import App from './App';
 import { server, http, HttpResponse, API, requestsTo } from './test/server';
 import { cognito, session } from './test/cognitoMock';
-import { book, buildLists, todayIsoDateForTest } from './test/fixtures';
+import { book, buildLists, game, todayIsoDateForTest } from './test/fixtures';
 import { setToken } from './components/api/httpClient';
 
 vi.mock('amazon-cognito-identity-js', () => import('./test/cognitoMock'));
@@ -261,6 +261,28 @@ describe('App', () => {
       expect(requestsTo('POST', '/book/createBookUrl')[0].params).toEqual({
         url: 'https://lubimyczytac.pl/ksiazka/50/book-50',
         listId: 'b-fav',
+      });
+    });
+
+    it('keeps the chosen platform of a new game although the server response leaves it out', async () => {
+      await loginAndLoad();
+      // Like the real backend: the platform is saved, but the response is built before that.
+      server.use(http.post(`${API}/game/createGameUrl`, () => HttpResponse.json(game(50, { userGamePlatform: null }))));
+
+      await user.click(screen.getByText('Gry'));
+      await user.click(screen.getAllByRole('button', { name: 'Dodaj' }).find((b) => !sidebar().contains(b)));
+      const dialog = screen.getByRole('dialog');
+      await user.type(within(dialog).getByRole('textbox'), 'https://www.gry-online.pl/gry/game-50');
+      await user.selectOptions(within(dialog).getAllByRole('combobox')[1], 'PS5');
+      await user.click(within(dialog).getByRole('button', { name: 'Dodaj' }));
+
+      expect(await within(sidebar()).findByRole('button', { name: 'Wszystkie gry (3)' })).toBeInTheDocument();
+      expect(requestsTo('POST', '/game/createGameUrl')[0].params).toMatchObject({ gamePlatform: 'PS5' });
+      await user.click(screen.getByRole('button', { name: 'Game 50' }));
+      expect(screen.getByDisplayValue('PlayStation 5')).toBeInTheDocument();
+      await vi.waitFor(() => {
+        const allGames = syncedLists().find((list) => list.id === 'g-all');
+        expect(allGames.gameWithUserDetailsDtos.at(-1).userGamePlatform).toBe('PS5');
       });
     });
 

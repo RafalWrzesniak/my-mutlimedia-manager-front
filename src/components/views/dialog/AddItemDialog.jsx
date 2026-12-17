@@ -48,8 +48,9 @@ const AddItemDialog = ({ isOpen, onClose, lists, activeApi, addItemToListId, tas
     if(mediaType) {
       const { names } = mediaType;
       taskService.setTask(`Dodaję ${names.adding} z linku: ${inputUrl}`, true);
-      createItemFromUrl(activeApi, inputUrl, selectedList, platformOrVersion)
-        .then(onSuccessAddItem)
+      const chosenVariant = platformOrVersion;
+      createItemFromUrl(activeApi, inputUrl, selectedList, chosenVariant)
+        .then(item => onSuccessAddItem(variant && chosenVariant ? { ...item, [variant.itemField]: chosenVariant } : item))
         .catch(error => taskService.setError(error, `Nie udało utworzyć się ${names.failed} z podanego linku :(`));
     }
     setInputUrl('');
