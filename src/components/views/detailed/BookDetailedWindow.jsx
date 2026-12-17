@@ -1,4 +1,3 @@
-import React from 'react';
 import '../../../css/detailed-window.css';
 import { formatDate } from '../../utils/Utils';
 import DetailedField from './DetailedField';

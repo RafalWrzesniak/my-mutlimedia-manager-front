@@ -146,7 +146,7 @@
   function isEncoded(text) {
     try {
       return decodeURIComponent(text) !== text;
-    } catch (e) {
+    } catch {
       return true;
     }
   }
@@ -158,16 +158,9 @@
      return item;
    }
 
-  function encodeItem(item) {
-     if(!isEncoded(item.title)) {
-       item.title = encodeURIComponent(item.title)
-     }
-     return item;
-   }
-
    function isDesktop() {
     return window.innerWidth > 600;
    }
 
   export { tabToApi, tabToListObjects, getListsForTab, formatDate, todayIsoDate, formatTime, listToString, isAllContentList,
-     isBook, isGame, getFinishedOn, itemToApi, isMovie, isEncoded, encodeItem, decodeItem, isDesktop, getAllListItems}
+     isBook, isGame, getFinishedOn, itemToApi, isMovie, isEncoded, decodeItem, isDesktop, getAllListItems}

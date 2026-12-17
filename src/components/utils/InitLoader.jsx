@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import { useState, useEffect } from 'react';
 import '../../css/loader.css';
 import { RingLoader } from 'react-spinners';
 import ProgressBar from "@ramonak/react-progress-bar";

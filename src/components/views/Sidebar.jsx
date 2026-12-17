@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import { useState } from 'react';
 import { MdPlaylistRemove, MdPlaylistAdd, MdDriveFileRenameOutline } from "react-icons/md";
 import '../../css/sidebar.css';
 import AddListDialog from './dialog/AddListDialog';
@@ -30,8 +30,14 @@ const Sidebar = ({ lists, activeList, onListChange, activeApi, addNewList, renam
   };
 
   const removeList = () => {
-    taskService.setTask('Usuwam listę "'+ getCurrentList().name+ '"', true)
-    removeListFromUser(activeList, tabToApi(activeApi), removeListInApp(activeList));
+    const list = getCurrentList();
+    taskService.setTask(`Usuwam listę "${list.name}"`, true);
+    removeListFromUser(
+      list.id,
+      tabToApi(activeApi),
+      () => removeListInApp(list.id),
+      () => taskService.setTask(`Nie udało się usunąć listy "${list.name}"`),
+    );
   }
 
   const getCurrentList = () => {

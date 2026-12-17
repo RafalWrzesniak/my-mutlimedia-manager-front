@@ -1,4 +1,3 @@
-import React from 'react';
 import Modal from 'react-modal';
 import '../../../css/add-item-dialog.css';
 import RegularButton from '../../basic/RegularButton';

@@ -1,4 +1,3 @@
-import React from 'react';
 import { PiBooksDuotone } from 'react-icons/pi';
 import { IoGameControllerOutline } from 'react-icons/io5';
 import { BiCameraMovie } from 'react-icons/bi';

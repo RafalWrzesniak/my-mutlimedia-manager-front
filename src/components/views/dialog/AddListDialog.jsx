@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import { useState } from 'react';
 import Modal from 'react-modal';
 import '../../../css/add-item-dialog.css';
 import { createNewList } from '../../api/MultimediaManagerApi';
@@ -13,7 +13,11 @@ const AddListDialog = ({ isOpen, onClose, activeApi, addNewList, taskService }) 
     setInputListName(event.target.value);
   };
 
-  const onAddItem = async () => {
+  const onAddItem = (event) => {
+    event.preventDefault();
+    if(!inputListName.trim()) {
+      return;
+    }
     taskService.setTask('Dodaję nową listę "'+inputListName+'"', true)
     createNewList(inputListName, tabToApi(activeApi), response => {
       addNewList(response.data);
@@ -26,7 +30,7 @@ const AddListDialog = ({ isOpen, onClose, activeApi, addNewList, taskService }) 
   return (
     <Modal isOpen={isOpen} onRequestClose={onClose} className="add-item-dialog-content" overlayClassName="add-item-dialog-overlay">
       <h2>Dodaj nową listę</h2>
-      <form>
+      <form onSubmit={onAddItem}>
         <label>
           Nazwa listy:
           <div className="select-container">
@@ -34,7 +38,7 @@ const AddListDialog = ({ isOpen, onClose, activeApi, addNewList, taskService }) 
           </div>
         </label>
         <div className="horizontal-container-right">
-          <RegularButton text='Dodaj' onClick={onAddItem} extraStyle='small' />
+          <RegularButton text='Dodaj' type='submit' extraStyle='small' disabled={!inputListName.trim()} />
           <RegularButton text='Anuluj' onClick={onClose} extraStyle='small' />
         </div>
       </form>

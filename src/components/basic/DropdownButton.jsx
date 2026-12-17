@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 import Select, { components } from 'react-select';
 
 const DropdownButton = ({ options, initialOptions, placeholder, isMulti, onSelected, onDeselected }) => {

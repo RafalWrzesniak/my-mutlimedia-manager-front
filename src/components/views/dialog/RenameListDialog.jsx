@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import { useState, useEffect } from 'react';
 import Modal from 'react-modal';
 import '../../../css/add-item-dialog.css';
 import { renameListOnServer } from '../../api/MultimediaManagerApi';
@@ -13,9 +13,19 @@ const RenameListDialog = ({ isOpen, onClose, activeApi, activeList, renameList, 
     setNewListName(event.target.value);
   };
 
-  const onChangeName = async () => {
-    taskService.setTask(`Zmieniłeś nazwę listy z '${currentName}' na '${newListName}'`);
-    renameListOnServer(newListName, activeList, tabToApi(activeApi), () => renameList(activeList, newListName), () => taskService.setTask(`Nie udało się zmienić nazwy listy z '${currentName}' na '${newListName}'`))
+  const isNameValid = newListName && newListName.trim() && newListName !== currentName;
+
+  const onChangeName = (event) => {
+    event.preventDefault();
+    if(!isNameValid) {
+      return;
+    }
+    const oldName = currentName;
+    const name = newListName;
+    renameListOnServer(name, activeList, tabToApi(activeApi), () => {
+      renameList(activeList, name);
+      taskService.setTask(`Zmieniłeś nazwę listy z '${oldName}' na '${name}'`);
+    }, () => taskService.setTask(`Nie udało się zmienić nazwy listy z '${oldName}' na '${name}'`))
     setNewListName('');
     onClose();
   };
@@ -27,7 +37,7 @@ const RenameListDialog = ({ isOpen, onClose, activeApi, activeList, renameList, 
   return (
     <Modal isOpen={isOpen} onRequestClose={onClose} className="add-item-dialog-content" overlayClassName="add-item-dialog-overlay" style={position} >
       <h2>Zmień nazwę listy</h2>
-      <form>
+      <form onSubmit={onChangeName}>
         <label>
           Nowa nazwa:
           <div className="select-container">
@@ -35,7 +45,7 @@ const RenameListDialog = ({ isOpen, onClose, activeApi, activeList, renameList, 
           </div>
         </label>
         <div className="horizontal-container-right">
-          <RegularButton text='Zmień' onClick={onChangeName} extraStyle='small' />
+          <RegularButton text='Zmień' type='submit' extraStyle='small' disabled={!isNameValid} />
           <RegularButton text='Anuluj' onClick={onClose} extraStyle='small' />
         </div>
       </form>

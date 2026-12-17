@@ -1,1 +1,17 @@
 import '@testing-library/jest-dom/vitest';
+import { cleanup } from '@testing-library/react';
+import { server, requests } from './test/server';
+
+// App.jsx calls ReactModal.setAppElement('#root') at import time.
+const root = document.createElement('div');
+root.id = 'root';
+document.body.appendChild(root);
+
+beforeAll(() => server.listen({ onUnhandledRequest: 'error' }));
+afterEach(() => {
+  cleanup();
+  server.resetHandlers();
+  requests.length = 0;
+  localStorage.clear();
+});
+afterAll(() => server.close());

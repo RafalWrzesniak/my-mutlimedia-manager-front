@@ -1,4 +1,3 @@
-import React from 'react';
 import RegularButton from '../basic/RegularButton';
 
 const Paginator = ({ totalPages, currentPage, onPageChange }) => {

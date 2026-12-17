@@ -1,5 +1,5 @@
 import '../../../css/item-toolbar.css';
-import React, { useState, useEffect } from 'react';
+import { useState, useEffect } from 'react';
 import { addItemToList, finishItem, removeItemFromList, setBookFormat, setGamePlatform } from '../../api/MultimediaManagerApi';
 import { formatDate, todayIsoDate, getFinishedOn, isBook, isGame, isMovie, itemToApi, tabToApi } from '../../utils/Utils';
 import RegularButton from '../../basic/RegularButton';
@@ -46,14 +46,14 @@ const ItemToolbar = ({ lists, item, addItemToListId, removeItemFromListId, updat
     let newBookFormat = event.target.value;
     setSelectedBookFormat(newBookFormat);
     setBookFormat(item.id, newBookFormat)
-    updateItem(item);
+    updateItem({ ...item, bookFormat: newBookFormat });
   }
 
   const changeGamePlatform = (event) => {
     let newGamePlatform = event.target.value;
     setSelectedGamePlatform(newGamePlatform);
     setGamePlatform(item.id, newGamePlatform)
-    updateItem(item);
+    updateItem({ ...item, userGamePlatform: newGamePlatform });
   }
 
   const showFinishingButton = () => {
@@ -74,16 +74,16 @@ const ItemToolbar = ({ lists, item, addItemToListId, removeItemFromListId, updat
   const acceptFinishedOn = async () => {
     if(finishedOnDate !== getFinishedOn(item) || timeSpent !== item.playedHours) {
       await finishItem(item.id, finishedOnDate, timeSpent, itemToApi(item));
-      item.finishedOn = finishedOnDate;
+      const finishedItem = { ...item, finishedOn: finishedOnDate };
       if(isBook(item)) {
-        item.readOn = finishedOnDate;
+        finishedItem.readOn = finishedOnDate;
       } else if(isMovie(item)) {
-        item.watchedOn = finishedOnDate;
+        finishedItem.watchedOn = finishedOnDate;
       }
       if(timeSpent && timeSpent !== item.playedHours) {
-        item.playedHours = timeSpent;
+        finishedItem.playedHours = timeSpent;
       }
-      updateItem(item);
+      updateItem(finishedItem);
     }    
     setShowingFinishButton(false)
   }
@@ -94,10 +94,6 @@ const ItemToolbar = ({ lists, item, addItemToListId, removeItemFromListId, updat
     setInitDropdownLists(mappedLists);
     setRenderDropDownButton(true);
   }
-
-  if(initDropdownLists.length === 0) {
-    setListsThatContainsItem();
-  }  
 
   return (
     <div className="item-toolbar">

@@ -1,4 +1,3 @@
-import React from 'react';
 import '../../../css/detailed-field.css';
 
 const DetailedField = ({ description, value, justified }) => {

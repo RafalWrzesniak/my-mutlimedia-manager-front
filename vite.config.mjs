@@ -13,12 +13,20 @@ export default defineConfig({
     port: 3000,
   },
   build: {
-    // Keep CRA's output directory so deployment does not need to change.
+    // Keep CRA's output directory: AWS Amplify deploys from build/ (amplify.yml).
     outDir: 'build',
   },
   test: {
     globals: true,
     environment: 'jsdom',
+    // Same origin as the dev API, so jsdom's XHR does not apply CORS to MSW responses.
+    environmentOptions: { jsdom: { url: 'http://localhost:8080' } },
     setupFiles: './src/setupTests.js',
+    coverage: {
+      provider: 'v8',
+      include: ['src/**/*.{js,jsx}'],
+      exclude: ['src/**/*.test.{js,jsx}', 'src/test/**', 'src/setupTests.js', 'src/index.jsx'],
+      reporter: ['text', 'html'],
+    },
   },
 });

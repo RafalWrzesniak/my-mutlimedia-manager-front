@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import { useState } from 'react';
 import Modal from 'react-modal';
 import '../../../css/add-item-dialog.css';
 import { createBookFromUrl, createGameFromUrl, createMovieFromUrl } from '../../api/MultimediaManagerApi';
@@ -23,24 +23,30 @@ const AddItemDialog = ({ isOpen, onClose, lists, activeApi, addItemToListId, tas
     setPlatformOrVersion(event.target.value);
   };
 
+  const findAllContentList = (listType) => lists.find(list => list.listType === listType && list.allContentList);
+
   const addItemToLists = (item) => {
     if(selectedList) {
       addItemToListId(item, selectedList)
     }
+    let allContentList;
     if(isBook(item)) {
-      let allBooks = lists.filter(list => list.listType === 'BOOK_LIST' && list.allContentList)[0]
-      addItemToListId(item, allBooks.id)
-    } else if(isGame(item)) {      
-      let allGames = lists.filter(list => list.listType === 'GAME_LIST' && list.allContentList)[0]
-      addItemToListId(item, allGames.id)
-    } else if(isMovie(item)) {      
-      let allMovies = lists.filter(list => list.listType === 'MOVIE_LIST' && list.allContentList)[0]
-      addItemToListId(item, allMovies.id)
+      allContentList = findAllContentList('BOOK_LIST');
+    } else if(isGame(item)) {
+      allContentList = findAllContentList('GAME_LIST');
+    } else if(isMovie(item)) {
+      allContentList = findAllContentList('MOVIE_LIST');
     }
-    
+    if(allContentList) {
+      addItemToListId(item, allContentList.id)
+    }
   };
 
-  const onAddItem = () => {
+  const onAddItem = (event) => {
+    event.preventDefault();
+    if(!inputUrl.trim()) {
+      return;
+    }
     if(activeApi === 'book') {
       let task = 'Dodaję książkę z linku: ' + inputUrl;
       taskService.setTask(task, true);
@@ -100,7 +106,7 @@ const AddItemDialog = ({ isOpen, onClose, lists, activeApi, addItemToListId, tas
   return (
     <Modal isOpen={isOpen} onRequestClose={onClose} className="add-item-dialog-content" overlayClassName="add-item-dialog-overlay">
       <h2>Dodaj nowy element</h2>
-      <form>
+      <form onSubmit={onAddItem}>
         <label>
           URL:
           <div className="select-container">
@@ -143,7 +149,7 @@ const AddItemDialog = ({ isOpen, onClose, lists, activeApi, addItemToListId, tas
         </label>
         )}
         <div className="horizontal-container-right">
-          <RegularButton text='Dodaj' onClick={onAddItem} extraStyle='small' />
+          <RegularButton text='Dodaj' type='submit' extraStyle='small' disabled={!inputUrl.trim()} />
           <RegularButton text='Anuluj' onClick={onClose} extraStyle='small' />
         </div>
       </form>

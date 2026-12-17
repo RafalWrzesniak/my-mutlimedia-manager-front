@@ -1,8 +1,7 @@
-import React from 'react';
 import { IoCheckmarkDoneSharp } from 'react-icons/io5';
 import { AiOutlineFieldTime } from 'react-icons/ai';
 import '../../css/item.css';
-import { formatDate } from '../utils/Utils';
+import { formatDate, getFinishedOn } from '../utils/Utils';
 
 const Item = ({ product, isActive, onItemClick, showTitle }) => {
 
@@ -10,13 +9,7 @@ const Item = ({ product, isActive, onItemClick, showTitle }) => {
     onItemClick();
   };
 
-  const getFinishedOn = () => {
-    const date = product.finishedOn || product.readOn || product.watchedOn;
-    if (date) {
-      return formatDate(date);
-    }
-    return '';
-  };
+  const finishedOn = getFinishedOn(product);
 
   return (
     <div className='wholeItem'>
@@ -33,12 +26,12 @@ const Item = ({ product, isActive, onItemClick, showTitle }) => {
             </div>
           </div>
         </button>
-        {(product.finishedOn || product.readOn || product.watchedOn) && (
+        {finishedOn && (
           <div className="item-info">
             <div className="item-finished-icon">
               <IoCheckmarkDoneSharp />
             </div>
-            <label className="item-finished-on">{getFinishedOn()}</label>
+            <label className="item-finished-on">{formatDate(finishedOn)}</label>
           </div>
         )}
         {product.playedHours && (

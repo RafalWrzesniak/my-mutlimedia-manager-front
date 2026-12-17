@@ -1,13 +1,307 @@
-import React from 'react';
-import { render, screen } from '@testing-library/react';
+// Characterization tests: they describe how the app behaves end to end today (UI + HTTP),
+// so the App.jsx state refactor can be checked against them.
+import { render, screen, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import App from './App';
+import { server, http, HttpResponse, API, requestsTo } from './test/server';
+import { cognito, session } from './test/cognitoMock';
+import { book, buildLists, todayIsoDateForTest } from './test/fixtures';
 
-it('renders without crashing', async () => {
-  const container = document.createElement('div');
-  container.id = 'root';
-  document.body.appendChild(container);
-  const { default: App } = await import('./App');
+vi.mock('amazon-cognito-identity-js', () => import('./test/cognitoMock'));
 
-  render(<App />, { container });
+const user = userEvent.setup();
 
-  expect(screen.getByRole('heading', { name: 'Logowanie' })).toBeInTheDocument();
+function mockDefaultApi(lists) {
+  server.use(
+    http.post(`${API}/user/lists`, () => HttpResponse.json({ allLists: lists })),
+    http.post(`${API}/user/sync`, () => HttpResponse.json({})),
+  );
+}
+
+async function loginAndLoad(lists = buildLists()) {
+  mockDefaultApi(lists);
+  cognito.authenticate.mockImplementation((_, callbacks) => callbacks.onSuccess(session('Ala')));
+  const view = render(<App />);
+  await user.type(screen.getByPlaceholderText('Adres email'), 'ala@example.com');
+  await user.type(screen.getByPlaceholderText('Hasło'), 'Secret1!');
+  await user.click(screen.getByRole('button', { name: 'Zaloguj' }));
+  await screen.findByRole('button', { name: 'Wszystkie książki (35)' });
+  return view;
+}
+
+function sidebar() {
+  return screen.getByRole('heading', { name: 'Moje listy' }).closest('.sidebar');
+}
+
+function shownTitles() {
+  return [...document.querySelectorAll('.content .item-title')].map((el) => el.textContent);
+}
+
+function syncedLists() {
+  return JSON.parse(localStorage.getItem('allUserLists'));
+}
+
+beforeEach(() => {
+  vi.spyOn(console, 'log').mockImplementation(() => {});
+});
+
+describe('App', () => {
+  it('shows the login form first', () => {
+    render(<App />);
+    expect(screen.getByRole('heading', { name: 'Logowanie' })).toBeInTheDocument();
+  });
+
+  describe('after login', () => {
+    it('loads the lists and shows the first page of the first book list', async () => {
+      await loginAndLoad();
+
+      expect(screen.getByText('Ala')).toBeInTheDocument();
+      expect(within(sidebar()).getByRole('button', { name: 'Ulubione (2)' })).toBeInTheDocument();
+      expect(shownTitles()).toHaveLength(30);
+      expect(shownTitles()[0]).toBe('Book 1');
+      expect(screen.getByText('1 / 2')).toBeInTheDocument();
+      expect(requestsTo('POST', '/user/lists')[0].body).toEqual({
+        syncInfo: { syncTimestamp: null, changedListIds: null },
+        currentLists: { bookLists: [], movieLists: [], gameLists: [] },
+      });
+      expect(syncedLists()).toHaveLength(4);
+    });
+
+    it('pages through the default list locally, without a request', async () => {
+      await loginAndLoad();
+
+      await user.click(screen.getByRole('button', { name: 'Dalej' }));
+
+      expect(shownTitles()).toEqual(['Book 31', 'Book 32', 'Book 33', 'Book 34', 'Book 35']);
+      expect(requestsTo('GET', '/book/list')).toHaveLength(0);
+    });
+
+    it('keeps local paging after switching lists in the sidebar', async () => {
+      await loginAndLoad();
+
+      await user.click(screen.getByRole('button', { name: 'Ulubione (2)' }));
+      await user.click(screen.getByRole('button', { name: 'Wszystkie książki (35)' }));
+      await user.click(screen.getByRole('button', { name: 'Dalej' }));
+
+      expect(shownTitles()).toEqual(['Book 31', 'Book 32', 'Book 33', 'Book 34', 'Book 35']);
+      expect(requestsTo('GET', '/book/list')).toHaveLength(0);
+    });
+
+    it('switches lists in the sidebar', async () => {
+      await loginAndLoad();
+
+      await user.click(screen.getByRole('button', { name: 'Ulubione (2)' }));
+
+      expect(shownTitles()).toEqual(['Book 2', 'Book 5']);
+      expect(screen.queryByText(/\/ 2/)).not.toBeInTheDocument();
+    });
+
+    it('switches tabs', async () => {
+      await loginAndLoad();
+
+      await user.click(screen.getByText('Filmy'));
+
+      expect(within(sidebar()).getByRole('button', { name: 'Wszystkie filmy (3)' })).toBeInTheDocument();
+      expect(shownTitles()).toEqual(['Film 1', 'Film 2', 'Film 3']);
+    });
+
+    it('sorts on the server', async () => {
+      await loginAndLoad();
+      server.use(
+        http.get(`${API}/book/list`, () =>
+          HttpResponse.json({ productsNumber: 1, bookWithUserDetailsDtos: [book(99)] }),
+        ),
+      );
+
+      await user.selectOptions(screen.getByDisplayValue('Utworzono'), 'title');
+
+      await vi.waitFor(() => expect(shownTitles()).toEqual(['Book 99']));
+      expect(requestsTo('GET', '/book/list')[0].params).toEqual({
+        listId: 'b-all',
+        direction: 'ASC',
+        sortKey: 'title',
+        page: '0',
+        pageSize: '30',
+      });
+    });
+
+    it('searches on the server after at least two characters', async () => {
+      await loginAndLoad();
+      server.use(
+        http.get(`${API}/book/list`, () =>
+          HttpResponse.json({ productsNumber: 1, bookWithUserDetailsDtos: [book(7)] }),
+        ),
+      );
+
+      await user.type(screen.getByPlaceholderText('Wyszukiwanie...'), 'Bo');
+
+      await vi.waitFor(() => expect(shownTitles()).toEqual(['Book 7']));
+      const searches = requestsTo('GET', '/book/list');
+      expect(searches[searches.length - 1].params).toMatchObject({ propertyName: 'title', value: 'Bo' });
+    });
+
+    it('shows recently finished items, newest first, and toggles back', async () => {
+      const lists = buildLists();
+      lists[0].bookWithUserDetailsDtos[2].readOn = '2024-01-01';
+      lists[0].bookWithUserDetailsDtos[6].readOn = '2024-06-01';
+      await loginAndLoad(lists);
+
+      await user.click(screen.getByRole('button', { name: 'Ostatnie' }));
+      expect(shownTitles()).toEqual(['Book 7', 'Book 3']);
+
+      await user.click(screen.getByRole('button', { name: 'Ostatnie' }));
+      expect(shownTitles()).toHaveLength(30);
+    });
+
+    it('creates a list', async () => {
+      await loginAndLoad();
+      server.use(
+        http.post(`${API}/book/list`, () =>
+          HttpResponse.json({ id: 'b-new', name: 'Nowa', listType: 'BOOK_LIST', bookWithUserDetailsDtos: [] }),
+        ),
+      );
+
+      await user.click(within(sidebar()).getByRole('button', { name: 'Dodaj' }));
+      const dialog = screen.getByRole('dialog');
+      await user.type(within(dialog).getByRole('textbox'), 'Nowa');
+      await user.click(within(dialog).getByRole('button', { name: 'Dodaj' }));
+
+      expect(await within(sidebar()).findByRole('button', { name: 'Nowa' })).toBeInTheDocument();
+      expect(requestsTo('POST', '/book/list')[0].params).toEqual({ listName: 'Nowa' });
+      await vi.waitFor(() => expect(requestsTo('POST', '/user/sync')).toHaveLength(1));
+      expect(requestsTo('POST', '/user/sync')[0].body.changedListIds).toEqual(['b-new']);
+    });
+
+    it('removes a list after the server confirms it', async () => {
+      await loginAndLoad();
+      server.use(http.delete(`${API}/book/list`, () => new HttpResponse(null, { status: 204 })));
+
+      await user.click(screen.getByRole('button', { name: 'Ulubione (2)' }));
+      await user.click(within(sidebar()).getByRole('button', { name: 'Usuń' }));
+      await user.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Potwierdź' }));
+
+      await vi.waitFor(() =>
+        expect(within(sidebar()).queryByRole('button', { name: 'Ulubione (2)' })).not.toBeInTheDocument(),
+      );
+      expect(requestsTo('DELETE', '/book/list')[0].params).toEqual({ listId: 'b-fav' });
+      expect(shownTitles()).toHaveLength(30);
+    });
+
+    it('keeps a list when the server fails to remove it', async () => {
+      await loginAndLoad();
+      server.use(http.delete(`${API}/book/list`, () => new HttpResponse(null, { status: 500 })));
+
+      await user.click(screen.getByRole('button', { name: 'Ulubione (2)' }));
+      await user.click(within(sidebar()).getByRole('button', { name: 'Usuń' }));
+      await user.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Potwierdź' }));
+
+      expect(await screen.findByText('Nie udało się usunąć listy "Ulubione"')).toBeInTheDocument();
+      expect(within(sidebar()).getByRole('button', { name: 'Ulubione (2)' })).toBeInTheDocument();
+    });
+
+    it('renames a list with Enter and reports it once the server confirms', async () => {
+      await loginAndLoad();
+      server.use(http.post(`${API}/book/list/rename`, () => HttpResponse.json({})));
+
+      await user.click(screen.getByRole('button', { name: 'Ulubione (2)' }));
+      await user.click(within(sidebar()).getByRole('button', { name: 'Edytuj' }));
+      const input = within(screen.getByRole('dialog')).getByRole('textbox');
+      await user.clear(input);
+      await user.type(input, 'Moje & najlepsze{Enter}');
+
+      expect(await within(sidebar()).findByRole('button', { name: 'Moje & najlepsze (2)' })).toBeInTheDocument();
+      expect(screen.getByText("Zmieniłeś nazwę listy z 'Ulubione' na 'Moje & najlepsze'")).toBeInTheDocument();
+      expect(requestsTo('POST', '/book/list/rename')[0].params).toEqual({
+        listId: 'b-fav',
+        newListName: 'Moje & najlepsze',
+      });
+    });
+
+    it('keeps the list name when the server rejects a rename', async () => {
+      await loginAndLoad();
+      server.use(http.post(`${API}/book/list/rename`, () => new HttpResponse(null, { status: 500 })));
+
+      await user.click(screen.getByRole('button', { name: 'Ulubione (2)' }));
+      await user.click(within(sidebar()).getByRole('button', { name: 'Edytuj' }));
+      const input = within(screen.getByRole('dialog')).getByRole('textbox');
+      await user.clear(input);
+      await user.type(input, 'Inna{Enter}');
+
+      expect(await screen.findByText("Nie udało się zmienić nazwy listy z 'Ulubione' na 'Inna'")).toBeInTheDocument();
+      expect(within(sidebar()).getByRole('button', { name: 'Ulubione (2)' })).toBeInTheDocument();
+    });
+
+    it('does not create a list or an item without input', async () => {
+      await loginAndLoad();
+
+      await user.click(within(sidebar()).getByRole('button', { name: 'Dodaj' }));
+      expect(within(screen.getByRole('dialog')).getByRole('button', { name: 'Dodaj' })).toBeDisabled();
+      await user.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Anuluj' }));
+
+      await user.click(screen.getAllByRole('button', { name: 'Dodaj' }).find((b) => !sidebar().contains(b)));
+      const dialog = screen.getByRole('dialog');
+      expect(within(dialog).getByRole('button', { name: 'Dodaj' })).toBeDisabled();
+      await user.type(within(dialog).getByRole('textbox'), '   {Enter}');
+      expect(requestsTo('POST', '/book/createBookUrl')).toHaveLength(0);
+    });
+
+    it('adds an item from a URL to the chosen list and the all-items list', async () => {
+      await loginAndLoad();
+      server.use(http.post(`${API}/book/createBookUrl`, () => HttpResponse.json(book(50))));
+
+      await user.click(screen.getAllByRole('button', { name: 'Dodaj' }).find((b) => !sidebar().contains(b)));
+      const dialog = screen.getByRole('dialog');
+      await user.type(within(dialog).getByRole('textbox'), 'https://lubimyczytac.pl/ksiazka/50/book-50');
+      await user.selectOptions(within(dialog).getAllByRole('combobox')[0], 'b-fav');
+      await user.click(within(dialog).getByRole('button', { name: 'Dodaj' }));
+
+      expect(await within(sidebar()).findByRole('button', { name: 'Ulubione (3)' })).toBeInTheDocument();
+      expect(within(sidebar()).getByRole('button', { name: 'Wszystkie książki (36)' })).toBeInTheDocument();
+      expect(requestsTo('POST', '/book/createBookUrl')[0].params).toEqual({
+        url: 'https://lubimyczytac.pl/ksiazka/50/book-50',
+        listId: 'b-fav',
+      });
+    });
+
+    describe('item details', () => {
+      it('opens and closes the details of an item', async () => {
+        await loginAndLoad();
+
+        await user.click(screen.getByRole('button', { name: 'Book 1' }));
+        expect(screen.getByRole('link', { name: 'Book 1' })).toHaveAttribute('href', book(1).lubimyCzytacUrl);
+        expect(screen.getByText('Author 1')).toBeInTheDocument();
+
+        await user.click(screen.getByRole('button', { name: 'Book 1' }));
+        expect(screen.queryByRole('link', { name: 'Book 1' })).not.toBeInTheDocument();
+      });
+
+      it('marks an item as finished today', async () => {
+        const { container } = await loginAndLoad();
+        server.use(http.post(`${API}/book/finish`, () => HttpResponse.json({})));
+
+        await user.click(screen.getByRole('button', { name: 'Book 1' }));
+        await user.click(screen.getByRole('button', { name: 'Ukończ' }));
+        await user.click(container.querySelector('.finish-icon'));
+
+        await vi.waitFor(() => expect(requestsTo('POST', '/book/finish')).toHaveLength(1));
+        expect(requestsTo('POST', '/book/finish')[0].params).toEqual({
+          id: book(1).id,
+          finishDate: todayIsoDateForTest(),
+        });
+        await vi.waitFor(() => expect(syncedLists()[0].bookWithUserDetailsDtos[0].readOn).toBe(todayIsoDateForTest()));
+      });
+
+      it('changes the book format and stores it in the local cache', async () => {
+        await loginAndLoad();
+        server.use(http.post(`${API}/book/format`, () => HttpResponse.json({})));
+
+        await user.click(screen.getByRole('button', { name: 'Book 1' }));
+        await user.selectOptions(screen.getByDisplayValue('Format...'), 'Digital');
+
+        await vi.waitFor(() => expect(requestsTo('POST', '/book/format')).toHaveLength(1));
+        expect(requestsTo('POST', '/book/format')[0].params).toEqual({ bookId: book(1).id, bookFormat: 'Digital' });
+        await vi.waitFor(() => expect(syncedLists()[0].bookWithUserDetailsDtos[0].bookFormat).toBe('Digital'));
+      });
+    });
+  });
 });

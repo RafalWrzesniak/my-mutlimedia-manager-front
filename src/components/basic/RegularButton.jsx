@@ -1,11 +1,11 @@
-import React from 'react';
 import '../../css/regular-button.css';
 
-const RegularButton = ({ text, icon, onClick, disabled, isActive, extraStyle }) => {
+const RegularButton = ({ text, icon, onClick, disabled, isActive, extraStyle, type = 'button' }) => {
 
     return (
-        <button 
-            onClick={onClick} 
+        <button
+            type={type}
+            onClick={onClick}
             className={`regular-button${extraStyle ? `-${extraStyle}` : ""}${isActive ? "-actived" : ""}`}
             disabled={disabled}>
 

@@ -1,11 +1,11 @@
-import React, { useEffect, useState, forwardRef, useImperativeHandle } from 'react';
+import { useEffect, useState, forwardRef, useImperativeHandle } from 'react';
 import { AiOutlineAppstoreAdd, AiOutlineFileDone } from 'react-icons/ai';
 import { BsSortDown, BsSortUp } from 'react-icons/bs';
 import '../../css/toolbar.css';
 import RegularButton from '../basic/RegularButton';
 import Switch from "react-switch";
 
-const Toolbar = forwardRef((props, ref) => {
+const Toolbar = forwardRef(function Toolbar(props, ref) {
 
   const [recentlyDoneIsActive, setRecentlyDoneIsActive] = useState(false);
   const [selectedSortingOption, setSelectedSortingOption] = useState('');
@@ -114,7 +114,7 @@ const Toolbar = forwardRef((props, ref) => {
   }
 
   const handleAddItem = () => {
-    if (props.handleRecentlyDone) {
+    if (props.handleAddItem) {
       props.handleAddItem();
     }
   };

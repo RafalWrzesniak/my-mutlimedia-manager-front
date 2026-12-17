@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import Toolbar from './components/views/Toolbar';
 import Sidebar from './components/views/Sidebar';
 import TabMenu from './components/views/TabMenu';
@@ -37,9 +37,10 @@ import RegularButton from './components/basic/RegularButton';
 
 ReactModal.setAppElement('#root');
 
+const PAGE_SIZE = 30;
+
 const App = () => {
   const toolbarRef = useRef(null);  
-  const [pageSize] = useState(30);
   const [activeTab, setActiveTab] = useState('BOOK_LIST');
   const [username, setUsername] = useState('');
   const [activeList, setActiveList] = useState();
@@ -66,12 +67,14 @@ const App = () => {
 
   const handlePageChange = async (page) => {
     setCurrentPage(page);
-    if(sortKey === 'createdOn' && sortDirection === 'ASC' && !searchInputData.propertyName && !searchInputData.valueToFind) {
+    // Switching lists clears sortKey/sortDirection, which also means the default order (createdOn, ASC).
+    const isDefaultSort = (!sortKey || sortKey === 'createdOn') && (!sortDirection || sortDirection === 'ASC');
+    if(isDefaultSort && !searchInputData.propertyName && !searchInputData.valueToFind) {
       let currentList = tabLists.filter(listFromTab => listFromTab.id === activeList)[0];
       setDisplayedItemsWithPage(currentList.allItems, page)
     } else {
       taskService.setTask('Pobieram kolejną stronę...', true)
-      await getListById(activeList, tabToApi(activeTab), page, sortDirection, sortKey, pageSize, searchInputData.propertyName, searchInputData.valueToFind, response => {
+      await getListById(activeList, tabToApi(activeTab), page, sortDirection, sortKey, PAGE_SIZE, searchInputData.propertyName, searchInputData.valueToFind, response => {
         taskService.clearTask()
         setDisplayedItemsFunc(tabToListObjects(response.data, activeTab));
       }, () => taskService.setTask('Nie udało się pobrać danych :( Spróbuj odświeżyć stronę'));
@@ -79,8 +82,8 @@ const App = () => {
   };
 
   const setDisplayedItemsWithPage = (items, pageNumber) => {
-    let startIndex = pageNumber * pageSize;
-    let endIndex = startIndex + pageSize;
+    let startIndex = pageNumber * PAGE_SIZE;
+    let endIndex = startIndex + PAGE_SIZE;
     if (endIndex > items.length) {
       endIndex = items.length;
     }
@@ -106,9 +109,9 @@ const App = () => {
       }
       let currentList = tabLists.filter(listFromTab => listFromTab.id === activeList)[0];
       taskService.setTask('Sortuję listę...', true);
-      await getListById(currentList.id, tabToApi(activeTab), 0, sortDirection, sortKey, pageSize, searchInputData.propertyName, searchInputData.valueToFind, response => {
+      await getListById(currentList.id, tabToApi(activeTab), 0, sortDirection, sortKey, PAGE_SIZE, searchInputData.propertyName, searchInputData.valueToFind, response => {
         setDisplayedItemsFunc(tabToListObjects(response.data, activeTab));
-        setTotalPages(Math.ceil(response.data.productsNumber / pageSize));
+        setTotalPages(Math.ceil(response.data.productsNumber / PAGE_SIZE));
         setCurrentPage(0);
         taskService.clearTask();
       }, () => taskService.setTask('Nie udało się pobrać danych :( Spróbuj odświeżyć stronę'));
@@ -121,7 +124,6 @@ const App = () => {
   useEffect(() => {
     if(username) {
       setSearchInputData({})
-      setActiveTab(activeTab);
       let updatedLists = getListsForTab(allUserLists, activeTab)
       setTabLists(updatedLists);
       let currentList = updatedLists.length > 0 ? updatedLists[0] : null;
@@ -130,7 +132,7 @@ const App = () => {
         setCurrentListName(currentList.name)
         setActiveList(currentList.id);
         setCurrentPage(0);
-        setTotalPages(Math.ceil((currentList.items)/pageSize));
+        setTotalPages(Math.ceil((currentList.items)/PAGE_SIZE));
         setDisplayedItemsWithPage(currentList.allItems, 0)
       }
       toolbarRef.current.turnOffRecentlyDoneButton();
@@ -146,7 +148,7 @@ const App = () => {
     setActiveList(newList.id);
     setDisplayedItemsWithPage(newList.allItems, 0)
     setCurrentPage(0);
-    setTotalPages(Math.ceil((newList.items)/pageSize));
+    setTotalPages(Math.ceil((newList.items)/PAGE_SIZE));
     setIsMobileSideBarOpen(false)
     toolbarRef.current.turnOffRecentlyDoneButton();
     toolbarRef.current.clearSearchInput();
@@ -211,12 +213,12 @@ const App = () => {
       })
       setTimeout(async function(){
         taskService.setTask('Szukam na tej liście: ' + valueToFind, true);
-        await getListById(currentList.id, tabToApi(activeTab), 0, sortDirection, sortKey, pageSize, propertyName, valueToFind, response => {
+        await getListById(currentList.id, tabToApi(activeTab), 0, sortDirection, sortKey, PAGE_SIZE, propertyName, valueToFind, response => {
           setSearchInputData(prevState => {
             if(valueToFind === prevState.valueToFind || !prevState.valueToFind) {
               taskService.clearTask();
               setCurrentPage(0);
-              setTotalPages(Math.ceil(response.data.productsNumber / pageSize));
+              setTotalPages(Math.ceil(response.data.productsNumber / PAGE_SIZE));
               setDisplayedItemsFunc(tabToListObjects(response.data, activeTab));
             }
             return prevState;
@@ -251,7 +253,7 @@ const App = () => {
       synchronizationService.setCurrentListsAsSynchronized(userListsData)
       setInitAllUserLists(userListsData)
       setWaitingForSync(false)
-    } catch (error) {
+    } catch {
       taskService.setTask('Błąd serwera! Nie udało się pobrać danych :(');
       setInitLoading(false);
     }
@@ -281,6 +283,7 @@ const App = () => {
         if(listObject) {
           setCurrentListName(listObject.name)
           setDisplayedItems(getAllListItems(listObject));
+          setTotalPages(Math.ceil(getAllListItems(listObject).length / PAGE_SIZE));
           return listObject.id;
         }
         return -1
@@ -325,6 +328,7 @@ const App = () => {
         setDisplayedItems(list.allItems);
       }
     }
+    setActiveItem(current => (current && current.id === item.id ? item : current));
     synchronizationService.storeAndSendSyncInfo(changedListIds)
   }
 
