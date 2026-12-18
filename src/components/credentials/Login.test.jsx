@@ -1,12 +1,19 @@
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import Login from './Login';
+import { useAuth } from '../../auth/useAuth';
 import { server, http, HttpResponse, API, requestsTo } from '../../test/server';
 import { cognito, session } from '../../test/cognitoMock';
 
 vi.mock('amazon-cognito-identity-js', () => import('../../test/cognitoMock'));
 
 const taskService = { setTask: vi.fn(), setError: vi.fn(), clearTask: vi.fn() };
+
+// The form together with the hook that talks to Cognito, as App wires them.
+function LoginWithAuth({ onLoggedIn = vi.fn() }) {
+  const { isLoggedIn, username, logIn, register } = useAuth({ taskService, onLoggedIn });
+  return isLoggedIn ? <p>Zalogowano: {username}</p> : <Login onLogIn={logIn} onRegister={register} />;
+}
 
 beforeEach(() => {
   cognito.authenticate.mockReset();
@@ -18,7 +25,7 @@ describe('Login', () => {
   it('logs in and stores the token', async () => {
     cognito.authenticate.mockImplementation((_, cb) => cb.onSuccess(session('Ala')));
     const onSuccessfulLogin = vi.fn();
-    render(<Login onSuccessfulLogin={onSuccessfulLogin} taskService={taskService} />);
+    render(<LoginWithAuth onLoggedIn={onSuccessfulLogin} />);
 
     await userEvent.type(screen.getByPlaceholderText('Adres email'), 'ala@example.com');
     await userEvent.type(screen.getByPlaceholderText('Hasło'), 'Secret1!');
@@ -30,6 +37,7 @@ describe('Login', () => {
     );
     await vi.waitFor(() => expect(onSuccessfulLogin).toHaveBeenCalledWith('Ala'));
     expect(localStorage.getItem('authorizationBearer')).toBe('jwt');
+    expect(screen.getByText('Zalogowano: Ala')).toBeInTheDocument();
   });
 
   it.each([
@@ -37,7 +45,7 @@ describe('Login', () => {
     ['User does not exist.', 'Nie znaleziono użytkownika z mailem: ala@example.com'],
   ])('translates the Cognito error "%s"', async (cognitoMessage, shown) => {
     cognito.authenticate.mockImplementation((_, cb) => cb.onFailure(new Error(cognitoMessage)));
-    render(<Login onSuccessfulLogin={vi.fn()} taskService={taskService} />);
+    render(<LoginWithAuth />);
 
     await userEvent.type(screen.getByPlaceholderText('Adres email'), 'ala@example.com');
     await userEvent.type(screen.getByPlaceholderText('Hasło'), 'x');
@@ -61,14 +69,14 @@ describe('Login', () => {
   }
 
   it('rejects registration with different passwords', async () => {
-    render(<Login onSuccessfulLogin={vi.fn()} taskService={taskService} />);
+    render(<LoginWithAuth />);
     await fillRegistration({ repeated: 'Other1!' });
     expect(screen.getByText('Hasła muszą być takie same!')).toBeInTheDocument();
     expect(cognito.signUp).not.toHaveBeenCalled();
   });
 
   it('rejects a too short username', async () => {
-    render(<Login onSuccessfulLogin={vi.fn()} taskService={taskService} />);
+    render(<LoginWithAuth />);
     await fillRegistration({ username: 'Al' });
     expect(screen.getByText(/Nazwa użytkownika musi mieć między 4-32 znaki/)).toBeInTheDocument();
   });
@@ -78,7 +86,7 @@ describe('Login', () => {
     cognito.authenticate.mockImplementation((_, cb) => cb.onSuccess(session('Alicja')));
     server.use(http.post(`${API}/user/register`, () => HttpResponse.json({})));
     const onSuccessfulLogin = vi.fn();
-    render(<Login onSuccessfulLogin={onSuccessfulLogin} taskService={taskService} />);
+    render(<LoginWithAuth onLoggedIn={onSuccessfulLogin} />);
 
     await fillRegistration({ username: 'Alicja' });
     expect(screen.getByText(/Konto utworzone/)).toBeInTheDocument();
@@ -101,7 +109,7 @@ describe('Login', () => {
     cognito.authenticate.mockImplementation((_, cb) => cb.onSuccess(session('Alicja')));
     server.use(http.post(`${API}/user/register`, () => new HttpResponse(null, { status: 500 })));
     const onSuccessfulLogin = vi.fn();
-    render(<Login onSuccessfulLogin={onSuccessfulLogin} taskService={taskService} />);
+    render(<LoginWithAuth onLoggedIn={onSuccessfulLogin} />);
 
     await fillRegistration({ username: 'Alicja' });
     await userEvent.type(screen.getByPlaceholderText('Adres email'), 'ala@example.com');
@@ -115,6 +123,7 @@ describe('Login', () => {
       ),
     );
     expect(onSuccessfulLogin).not.toHaveBeenCalled();
+    expect(screen.getByRole('heading', { name: 'Logowanie' })).toBeInTheDocument();
     expect(localStorage.getItem('registrationDataUserId')).toBe('sub-1');
   });
 });

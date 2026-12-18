@@ -1,10 +1,7 @@
 import { useState } from 'react';
 import '../../css/login.css';
-import { AuthenticationDetails, CognitoUser, CognitoUserPool, CognitoUserAttribute } from 'amazon-cognito-identity-js';
-import {registerInApp} from "../api/MultimediaManagerApi";
-import { setToken } from "../api/httpClient";
 
-const Login = ({ onSuccessfulLogin, taskService }) => {
+const Login = ({ onLogIn, onRegister }) => {
   
   const [username, setUsername] = useState('');
   const [email, setEmail] = useState('');
@@ -32,73 +29,31 @@ const Login = ({ onSuccessfulLogin, taskService }) => {
   };
 
   const handleLogin = async () => {
-    const authenticationData = {
-      Username: username,
-      Password: password,
-    };  
-    const authenticationDetails = new AuthenticationDetails(authenticationData);
-    const userData = {
-      Username: username,
-      Pool: getCognitoUserPool(),
-    };
-
-    const cognitoUser = new CognitoUser(userData);
-    cognitoUser.authenticateUser(authenticationDetails, {
-      onSuccess: async (session) => {
-        let usernameToDisplay = session.idToken.payload.preferred_username;
-        setToken(session.idToken.jwtToken);
-        if(shouldRegisterNewUser()) {
-          taskService.setTask('Inicjalizuje konto...', true)
-          try {
-            await registerInApp(localStorage.getItem('registrationDataUserId'), localStorage.getItem('registrationDataUsername'), localStorage.getItem('registrationDataEmail'));
-          } catch (error) {
-            // Keep the registration data so the next login tries again.
-            taskService.setError(error, 'Nie udało się zainicjalizować konta. Spróbuj zalogować się ponownie.');
-            return;
-          }
-          localStorage.removeItem('registrationDataUsername')
-          localStorage.removeItem('registrationDataUserId')
-          localStorage.removeItem('registrationDataEmail')
-          taskService.clearTask();
-        }
-        onSuccessfulLogin(usernameToDisplay)
-      },
-      onFailure: (err) => {
-        console.error('Błąd logowania:', err.message);
-        handleErrorMessage(err.message);
-        clearInputs();          
-      },
-    });
-  }
-
-  const shouldRegisterNewUser = () => {
-    return localStorage.getItem('registrationDataUserId') && localStorage.getItem('registrationDataUsername') && localStorage.getItem('registrationDataEmail');
+    try {
+      await onLogIn(username, password);
+    } catch (error) {
+      console.error('Błąd logowania:', error.message);
+      handleErrorMessage(error.message);
+      clearInputs();
+    }
   }
 
   const handleRegister = async () => {
     if(!isPassingRegistrationInitialValidation()) {
       return;
     }
-    const userPool = getCognitoUserPool();
-    const attributeList = [
-      new CognitoUserAttribute({ Name: 'email', Value: email }),
-      new CognitoUserAttribute({ Name: 'preferred_username', Value: username })
-    ];
-    userPool.signUp(email, password, attributeList, null, (err, result) => {
-      if (err) {
-        console.error('Błąd rejestracji:', err.message);
-        handleErrorMessage(err.message);
-        return;
-      }
-      localStorage.setItem('registrationDataUsername', username)
-      localStorage.setItem('registrationDataUserId', result.userSub)
-      localStorage.setItem('registrationDataEmail', email)
-      setIsRegistering(false);
-      clearInputs();
-      setShouldShowMessage(true);
-      setIsMessageError(false);
-      setMessageText('Konto utworzone. Zweryfikuj konto klikając link w wysłanym mailu.')
-    });
+    try {
+      await onRegister(username, email, password);
+    } catch (error) {
+      console.error('Błąd rejestracji:', error.message);
+      handleErrorMessage(error.message);
+      return;
+    }
+    setIsRegistering(false);
+    clearInputs();
+    setShouldShowMessage(true);
+    setIsMessageError(false);
+    setMessageText('Konto utworzone. Zweryfikuj konto klikając link w wysłanym mailu.')
   };
 
   const isPassingRegistrationInitialValidation = () => {
@@ -139,14 +94,6 @@ const Login = ({ onSuccessfulLogin, taskService }) => {
     }
     setShouldShowMessage(true);
     setIsMessageError(true);
-  }
-
-  const getCognitoUserPool = () => {
-    let cognitoPool = {
-      UserPoolId: import.meta.env.VITE_USER_POOL_ID,
-      ClientId: import.meta.env.VITE_CLIENT_ID
-    }
-    return new CognitoUserPool(cognitoPool);
   }
 
   return (

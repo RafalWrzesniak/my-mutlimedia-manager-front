@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef } from 'react';
-import { onSessionExpired } from './components/api/httpClient';
+import { useAuth } from './auth/useAuth';
 import Toolbar from './components/views/Toolbar';
 import Sidebar from './components/views/Sidebar';
 import TabMenu from './components/views/TabMenu';
@@ -39,7 +39,6 @@ const PAGE_SIZE = 30;
 const App = () => {
   const toolbarRef = useRef(null);  
   const [activeTab, setActiveTab] = useState('BOOK_LIST');
-  const [username, setUsername] = useState('');
   const [activeList, setActiveList] = useState();
   const [allUserLists, setAllUserLists] = useState([]);
   const [tabLists, setTabLists] = useState([]);
@@ -55,19 +54,20 @@ const App = () => {
   const [searchInputData, setSearchInputData] = useState({});
   const [initLoading, setInitLoading] = useState(true);
   const [waitingForSync, setWaitingForSync] = useState(true);
-  const [isLoggedIn, setIsLoggedIn] = useState(false);
   const [showTitle, setShowTitle] = useState(false);
   const [currentListName, setCurrentListName] = useState('');
 
   const taskService = TaskService();
   const synchronizationService = SynchronizationService(allUserLists);
 
-  useEffect(() => onSessionExpired(() => {
-    setIsLoggedIn(false);
-    setActiveItem(undefined);
-    taskService.setTask('Sesja wygasła, zaloguj się ponownie');
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }), []);
+  const { isLoggedIn, username, logIn, register } = useAuth({
+    taskService,
+    onLoggedIn: () => fetchInitialData(),
+    onSessionExpired: () => {
+      setActiveItem(undefined);
+      taskService.setTask('Sesja wygasła, zaloguj się ponownie');
+    },
+  });
 
   const handlePageChange = async (page) => {
     setCurrentPage(page);
@@ -278,9 +278,7 @@ const App = () => {
     }
   }
 
-  const fetchInitialData = async (username) => {
-    setIsLoggedIn(true);
-    setUsername(username);
+  const fetchInitialData = async () => {
     taskService.setTask('Uruchamiam funkcję lambda...');
     try {
       setInitLoading(true);
@@ -464,7 +462,7 @@ const App = () => {
           </div>
         </div>
       </div>
-      {(!isLoggedIn) && <Login onSuccessfulLogin={fetchInitialData} taskService={taskService} />}
+      {(!isLoggedIn) && <Login onLogIn={logIn} onRegister={register} />}
       {(isLoggedIn) && (
       <div className="container">
         <InitLoader loading={initLoading} />
