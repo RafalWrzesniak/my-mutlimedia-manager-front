@@ -18,7 +18,7 @@ const Sidebar = ({ lists, activeList, onListChange, activeApi, addNewList, renam
   const [bottomRightOfActiveList, setBottomRightOfActiveList] = useState()
 
   const handleListChange = (event, list) => {
-    const divRect = event.target.getBoundingClientRect();
+    const divRect = event.currentTarget.closest('li').getBoundingClientRect();
     const x = divRect.right;
     const y = divRect.bottom;
     const position = {
@@ -54,9 +54,8 @@ const Sidebar = ({ lists, activeList, onListChange, activeApi, addNewList, renam
           {lists.map((list) => (
             <li
               key={list.id}
-              className={list.id === activeList ? 'active' : ''}
-              onClick={(event) => handleListChange(event, list)}>
-              <button>{`${list.name}${list.items.length ? ' (' + list.items.length + ')' : ''}`}</button>
+              className={list.id === activeList ? 'active' : ''}>
+              <button type="button" aria-current={list.id === activeList ? 'true' : undefined} onClick={(event) => handleListChange(event, list)}>{`${list.name}${list.items.length ? ' (' + list.items.length + ')' : ''}`}</button>
             </li>
           ))}
         </ul>

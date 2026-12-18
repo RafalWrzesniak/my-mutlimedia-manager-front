@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
 import '../../css/loader.css';
 import { RingLoader } from 'react-spinners';
+import { COLORS } from '../../config/colors';
 
 const InitLoader = ({ loading }) => {
     const [progress, setProgress] = useState(0);
@@ -21,7 +22,7 @@ const InitLoader = ({ loading }) => {
 
     return (
         <div className={`loader-container ${loading ? 'visible' : ''}`}>
-            <RingLoader color={'#69c5e9'} loading={loading} size={130} />
+            <RingLoader color={COLORS.blue} loading={loading} size={130} />
             {/* Plain progress bar: @ramonak/react-progress-bar crashed the app under Vite (nested CommonJS default export). */}
             <div className="init-progress" role="progressbar" aria-label="Ładowanie" aria-valuemin={0} aria-valuemax={100}
                  aria-valuenow={Math.min(progress, 100)}>

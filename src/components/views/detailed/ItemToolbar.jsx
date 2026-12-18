@@ -109,25 +109,29 @@ const ItemToolbar = ({ lists, item, addItemToListId, removeItemFromListId, updat
                 onDeselected={removeItemFromListFunc}
             />)
         }
-        <IoIosCloseCircleOutline className='close-detailed' onClick={closeDetails}/>
+        <button type='button' className='close-detailed unstyled-button' aria-label='Zamknij szczegóły' title='Zamknij szczegóły' onClick={closeDetails}>
+          <IoIosCloseCircleOutline aria-hidden='true' />
+        </button>
       </div>
       <div className='horizontal-container'>
           {(!showingFinishButton && item.finishedOn) && (<RegularButton onClick={showFinishingButton} text={formatDate(item.finishedOn)} extraStyle='always-big' icon={<IoCheckmarkDoneSharp style={ {color: 'var(--my_green)'} }/>} />)}
           {(!showingFinishButton && !item.finishedOn) && (<RegularButton onClick={showFinishingButton} text='Ukończ' extraStyle='always-big' icon={<MdDone/>} />)}
-          {(!showingFinishButton && item.playedHours) && (<div onClick={showFinishingButton} className='finish-hours'>{`${item.playedHours}h`}</div>)}  
+          {(!showingFinishButton && item.playedHours) && (<button type='button' onClick={showFinishingButton} className='finish-hours unstyled-button' aria-label={`Czas gry: ${item.playedHours} godzin`}>{`${item.playedHours}h`}</button>)}  
 
           {(showingFinishButton) && (
             <div className='horizontal-container-small'>
-              <input className='finish-date-input' maxLength={10} type="date" value={finishedOnDate} onChange={handleFinishOnChange} />
+              <input className='finish-date-input' aria-label='Data ukończenia' maxLength={10} type="date" value={finishedOnDate} onChange={handleFinishOnChange} />
               {(mediaType?.tracksPlayedHours) && (
-                <input className='finish-date-time' placeholder='czas' type="number" value={timeSpent} onChange={handleTimeSpentChange} />                
+                <input className='finish-date-time' aria-label='Czas gry w godzinach' placeholder='czas' type="number" value={timeSpent} onChange={handleTimeSpentChange} />                
               )}
-              <MdDone className='finish-icon' onClick={acceptFinishedOn} />
+              <button type='button' className='finish-icon unstyled-button' aria-label='Zapisz ukończenie' title='Zapisz ukończenie' onClick={acceptFinishedOn}>
+                <MdDone aria-hidden='true' />
+              </button>
             </div>
           )}
 
             {variant && (
-              <select className="select-wrapper" value={selectedVariant} onChange={changeVariant} >
+              <select className="select-wrapper" aria-label={variant.chooseLabel} value={selectedVariant} onChange={changeVariant} >
                 <option hidden={true} value='' className="select-option">{variant.placeholder}</option>
                 {variant.options.map((option) => (
                   <option key={option.value} value={option.value} className="select-option">{option.label}</option>

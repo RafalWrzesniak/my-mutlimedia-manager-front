@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import Modal from 'react-modal';
 import '../../../css/add-item-dialog.css';
 import { createItemFromUrl } from '../../api/MultimediaManagerApi';
@@ -7,7 +7,16 @@ import { mediaTypeByApi } from '../../../config/mediaTypes';
 import { normalizeItem } from '../../../state/normalize';
 import { useTaskActions } from '../../../state/TaskStatusContext';
 
-const AddItemDialog = ({ isOpen, onClose, lists, activeApi, addItemToListId }) => {
+function isHttpUrl(text) {
+  try {
+    const { protocol } = new URL(text);
+    return protocol === 'http:' || protocol === 'https:';
+  } catch {
+    return false;
+  }
+}
+
+const AddItemForm = ({ inputRef, onClose, lists, activeApi, addItemToListId }) => {
   const taskService = useTaskActions();
 
   const mediaType = mediaTypeByApi(activeApi);
@@ -16,9 +25,12 @@ const AddItemDialog = ({ isOpen, onClose, lists, activeApi, addItemToListId }) =
   const [inputUrl, setInputUrl] = useState('');
   const [platformOrVersion, setPlatformOrVersion] = useState('');
   const [selectedList, setSelectedList] = useState('');
+  const [urlError, setUrlError] = useState('');
+  const url = inputUrl.trim();
 
   const handleInputChange = (event) => {
     setInputUrl(event.target.value);
+    setUrlError('');
   };
 
   const handleListChange = (event) => {
@@ -29,90 +41,128 @@ const AddItemDialog = ({ isOpen, onClose, lists, activeApi, addItemToListId }) =
     setPlatformOrVersion(event.target.value);
   };
 
-
   const addItemToLists = (item) => {
-    if(selectedList) {
-      addItemToListId(item, selectedList)
+    if (selectedList) {
+      addItemToListId(item, selectedList);
     }
-    const allList = lists.find(list => list.listType === item.type && list.isAllList);
-    if(allList) {
-      addItemToListId(item, allList.id)
+    const allList = lists.find((list) => list.listType === item.type && list.isAllList);
+    if (allList) {
+      addItemToListId(item, allList.id);
     }
   };
 
   const onAddItem = (event) => {
     event.preventDefault();
-    if(!inputUrl.trim()) {
+    if (!url || !mediaType) {
       return;
     }
-    if(mediaType) {
-      const { names } = mediaType;
-      taskService.setTask(`Dodaję ${names.adding} z linku: ${inputUrl}`, true);
-      const chosenVariant = platformOrVersion;
-      createItemFromUrl(activeApi, inputUrl, selectedList, chosenVariant)
-        .then(item => onSuccessAddItem(normalizeItem(variant && chosenVariant ? { ...item, [variant.itemField]: chosenVariant } : item, mediaType.listType)))
-        .catch(error => taskService.setError(error, `Nie udało utworzyć się ${names.failed} z podanego linku :(`));
+    if (!isHttpUrl(url)) {
+      setUrlError('Podaj pełny link, zaczynający się od http:// lub https://');
+      return;
     }
-    setInputUrl('');
-    setSelectedList('');
+    const { names } = mediaType;
+    taskService.setTask(`Dodaję ${names.adding} z linku: ${url}`, true);
+    const chosenVariant = platformOrVersion;
+    createItemFromUrl(activeApi, url, selectedList, chosenVariant)
+      .then((item) =>
+        onSuccessAddItem(
+          normalizeItem(
+            variant && chosenVariant ? { ...item, [variant.itemField]: chosenVariant } : item,
+            mediaType.listType,
+          ),
+        ),
+      )
+      .catch((error) => taskService.setError(error, `Nie udało utworzyć się ${names.failed} z podanego linku :(`));
     onClose();
   };
 
   const onSuccessAddItem = (item) => {
     addItemToLists(item);
     taskService.setTask(`"${item.displayTitle}" dodane do aplikacji`);
-  }
+  };
 
   return (
-    <Modal isOpen={isOpen} onRequestClose={onClose} className="add-item-dialog-content" overlayClassName="add-item-dialog-overlay">
-      <h2>Dodaj nowy element</h2>
-      <form onSubmit={onAddItem}>
+    <form onSubmit={onAddItem} noValidate>
+      <label>
+        URL:
+        <div className="select-container">
+          <input
+            ref={inputRef}
+            maxLength={150}
+            type="url"
+            value={inputUrl}
+            onChange={handleInputChange}
+            aria-invalid={!!urlError}
+            aria-describedby={urlError ? 'add-item-url-error' : undefined}
+            placeholder={mediaType ? mediaType.urlPlaceholder : 'Url dodawanego obiektu'}
+          />
+        </div>
+      </label>
+      {urlError && (
+        <p id="add-item-url-error" role="alert" className="dialog-error">
+          {urlError}
+        </p>
+      )}
+      <label>
+        Dodaj do listy:
+        <div className="select-container">
+          <select className="select-dropdown" value={selectedList} onChange={handleListChange}>
+            <option value="" className="select-option">
+              -
+            </option>
+            {lists.map((list) => (
+              <option key={list.id} value={list.id} disabled={list.isAllList} className="select-option">
+                {list.name}
+              </option>
+            ))}
+          </select>
+        </div>
+      </label>
+      {variant && (
         <label>
-          URL:
-          <div className="select-container">
-            <input autoFocus={true} maxLength={150} type="text" value={inputUrl} onChange={handleInputChange} placeholder={mediaType ? mediaType.urlPlaceholder : 'Url dodawanego obiektu'} />
-          </div>
-        </label>
-        <label>
-          Dodaj do listy:
-          <div className="select-container">
-            <select className="select-dropdown" value={selectedList} onChange={handleListChange}>
-              <option value="" className="select-option">-</option>
-              {lists.map((list) => (
-                <option 
-                  key={list.id} 
-                  value={list.id} 
-                  disabled={list.isAllList}
-                  className="select-option">
-                  {list.name}
-                </option>
-              ))}
-            </select>
-          </div>
-        </label>
-        {variant && (
-          <label>
           {variant.chooseLabel}
           <div className="select-container">
             <select className="select-dropdown" value={platformOrVersion} onChange={handlePlatformOrVersionChange}>
-              <option value="" className="select-option">-</option>
+              <option value="" className="select-option">
+                -
+              </option>
               {variant.options.map((option) => (
-                <option 
-                  key={option.value}
-                  value={option.value}
-                  className="select-option">
+                <option key={option.value} value={option.value} className="select-option">
                   {option.label}
                 </option>
               ))}
             </select>
           </div>
         </label>
-        )}
-        <div className="horizontal-container-right">
-          <RegularButton text='Dodaj' type='submit' extraStyle='small' disabled={!inputUrl.trim()} />
-          <RegularButton text='Anuluj' onClick={onClose} extraStyle='small' />
-        </div>
-      </form>
+      )}
+      <div className="horizontal-container-right">
+        <RegularButton text="Dodaj" type="submit" extraStyle="small" disabled={!url} />
+        <RegularButton text="Anuluj" onClick={onClose} extraStyle="small" />
+      </div>
+    </form>
+  );
+};
+
+const AddItemDialog = ({ isOpen, onClose, lists, activeApi, addItemToListId }) => {
+  const inputRef = useRef(null);
+
+  return (
+    <Modal
+      isOpen={isOpen}
+      onRequestClose={onClose}
+      onAfterOpen={() => inputRef.current?.focus()}
+      contentLabel="Dodaj nowy element"
+      className="add-item-dialog-content"
+      overlayClassName="add-item-dialog-overlay"
+    >
+      <h2>Dodaj nowy element</h2>
+      <AddItemForm
+        inputRef={inputRef}
+        onClose={onClose}
+        lists={lists}
+        activeApi={activeApi}
+        addItemToListId={addItemToListId}
+      />
     </Modal>
   );
 };

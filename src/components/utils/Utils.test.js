@@ -11,14 +11,12 @@ describe('formatDate', () => {
     expect(formatDate(input)).toBe(expected);
   });
 
-  it('returns "Invalid date" for null and unparsable values', () => {
-    expect(formatDate(null)).toBe('Invalid date');
+  it('returns "Invalid date" for unparsable values', () => {
     expect(formatDate('not a date')).toBe('Invalid date');
   });
 
-  it('formats today when called without a date', () => {
-    const [year, month, day] = todayIsoDate().split('-');
-    expect(formatDate(undefined)).toBe(`${day}.${month}.${year}`);
+  it.each([undefined, null, ''])('returns an empty string for a missing date (%s)', (value) => {
+    expect(formatDate(value)).toBe('');
   });
 });
 

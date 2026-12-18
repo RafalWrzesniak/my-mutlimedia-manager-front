@@ -3,6 +3,7 @@ import { BsSortDown, BsSortUp } from 'react-icons/bs';
 import '../../css/toolbar.css';
 import RegularButton from '../basic/RegularButton';
 import Switch from "react-switch";
+import { COLORS } from "../../config/colors";
 import { mediaTypeOf } from '../../config/mediaTypes';
 
 const Toolbar = ({
@@ -27,7 +28,7 @@ const Toolbar = ({
       <RegularButton text='Dodaj' icon={<AiOutlineAppstoreAdd/>} onClick={onAddItem} disabled={disabled} />
       <RegularButton text='Ostatnie' icon={<AiOutlineFileDone/>} onClick={onRecentlyDoneToggle} isActive={recentlyDone} />
 
-      <select className="select-wrapper" value={sort.key} onChange={(event) => onSortKeyChange(event.target.value)} disabled={disabled} >
+      <select className="select-wrapper" aria-label="Sortowanie" value={sort.key} onChange={(event) => onSortKeyChange(event.target.value)} disabled={disabled} >
         {mediaType.sortFields.map((option) => (
           <option className="select-option" key={option.value} value={option.value}>
             {option.label}
@@ -40,9 +41,9 @@ const Toolbar = ({
         <RegularButton text='Rosnąco' icon={<BsSortUp/>} onClick={onSortDirectionToggle} disabled={disabled} />
       }
       <div className="input-with-select">
-        <input type="text" className="search-input" value={search.text} placeholder="Wyszukiwanie..."
+        <input type="text" className="search-input" aria-label="Wyszukiwanie" value={search.text} placeholder="Wyszukiwanie..."
           disabled={disabled} maxLength={15} onChange={(event) => onSearchChange(search.field, event.target.value)} />
-          <select className="select-input" onChange={(event) => onSearchChange(event.target.value, search.text)} value={search.field} disabled={disabled} >
+          <select className="select-input" aria-label="Szukaj w polu" onChange={(event) => onSearchChange(event.target.value, search.text)} value={search.field} disabled={disabled} >
             {mediaType.searchFields.map((option) => (
               <option className="select-option" key={option.value} value={option.value}>
                 {option.label}
@@ -52,7 +53,7 @@ const Toolbar = ({
       </div>
 
       <div className={'title-switch'}>
-        <Switch onChange={onShowTitleChange} checked={showTitle} offColor={'#3b3b3b'} onColor={'#21d810'} height={15} width={35} offHandleColor={'#ebebeb'} onHandleColor={'#ebebeb'} />
+        <Switch aria-label="Pokaż tytuły" onChange={onShowTitleChange} checked={showTitle} offColor={COLORS.lightGray} onColor={COLORS.green} height={15} width={35} offHandleColor={COLORS.almostWhite} onHandleColor={COLORS.almostWhite} />
         Tytuły
       </div>
 

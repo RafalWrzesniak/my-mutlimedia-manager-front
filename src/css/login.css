@@ -23,7 +23,7 @@
   
   .button {
     margin-top: 20px;
-    background-color: #007bff;
+    background-color: var(--login_blue);
     color: white;
     border: none;
     border-radius: 5px;
@@ -41,7 +41,7 @@
   }
   
   .toggleLink {
-    color: #007bff;
+    color: var(--login_blue);
     margin-left: 5px;
     cursor: pointer;
   }
@@ -53,5 +53,5 @@
 
   .messageClassError {
     margin-top: 10px;
-    color: orangered;
+    color: var(--error_color);
   }

@@ -2,6 +2,11 @@ import { PiBooksDuotone } from 'react-icons/pi';
 import { BiCameraMovie } from 'react-icons/bi';
 import { IoGameControllerOutline } from 'react-icons/io5';
 
+function rating(value, count) {
+  if (value === undefined || value === null) return null;
+  return count === undefined || count === null ? `${value}` : `${value} / ${count}`;
+}
+
 const BOOK = {
   listType: 'BOOK_LIST',
   api: 'book',
@@ -107,7 +112,7 @@ const MOVIE = {
         `${movie.seriesInfo.seasonsCount} ${seasonsWord(movie.seriesInfo.seasonsCount)}, ${movie.seriesInfo.allEpisodesCount} odcinków`,
       when: (movie) => !!movie.seriesInfo,
     },
-    { label: 'Ocena', value: (movie) => `${movie.imDbRating} / ${movie.imDbRatingVotes}` },
+    { label: 'Ocena', value: (movie) => rating(movie.imDbRating, movie.imDbRatingVotes) },
     { label: 'Gatunek', value: (movie) => movie.genreList, format: 'list' },
     { label: 'Produkcja', value: (movie) => movie.countryList, format: 'list' },
   ],
@@ -167,7 +172,7 @@ const GAME = {
     { label: 'Studio', value: (game) => game.studio },
     { label: 'Premiera', value: (game) => game.releaseDate, format: 'date' },
     { label: 'Wydawca', value: (game) => game.publisher },
-    { label: 'Ocena', value: (game) => `${game.ratingValue} / ${game.ratingCount}` },
+    { label: 'Ocena', value: (game) => rating(game.ratingValue, game.ratingCount) },
     { label: 'Platformy', value: (game) => game.gamePlatform, format: 'list' },
     { label: 'Gatunek', value: (game) => game.genreList, format: 'list' },
   ],

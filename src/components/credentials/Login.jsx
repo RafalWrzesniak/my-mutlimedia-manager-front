@@ -136,15 +136,16 @@ const Login = ({ onLogIn, onRegister }) => {
       </form>
       <p className='toggleText'>
         {isRegistering ? 'Masz już konto?' : 'Nie masz jeszcze konta?'}
-        <span
-          className='toggleLink'
+        <button
+          type='button'
+          className='toggleLink unstyled-button'
           onClick={() => {
             setIsRegistering(!isRegistering);
             setShouldShowMessage(false);
             clearInputs();
           }}>
           {isRegistering ? 'Zaloguj' : 'Zarejestruj'}
-        </span>
+        </button>
       </p>
     </div>
   );

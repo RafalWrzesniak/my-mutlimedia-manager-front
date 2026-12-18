@@ -10,6 +10,9 @@ const FORMATTERS = {
   list: listToString,
 };
 
+const isMissing = (value) =>
+  value === undefined || value === null || value === '' || (Array.isArray(value) && value.length === 0);
+
 const DetailedWindow = ({
   item,
   tabLists,
@@ -44,6 +47,7 @@ const DetailedWindow = ({
       <div className="detailed-fields">
         {fields.map((field) => {
           const value = field.value(item);
+          if (isMissing(value)) return null;
           const format = FORMATTERS[field.format];
           return <DetailedField key={field.label} description={field.label} value={format ? format(value) : value} />;
         })}

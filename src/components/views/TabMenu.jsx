@@ -4,14 +4,16 @@ import { MEDIA_TYPES } from '../../config/mediaTypes';
 const TabMenu = ({ activeTab, onTabChange }) => (
   <div className="tab-menu">
     {MEDIA_TYPES.map(({ listType, label, icon: Icon }) => (
-      <div
+      <button
+        type="button"
         key={listType}
-        className={`tab ${activeTab === listType ? 'active' : ''}`}
+        className={`tab unstyled-button ${activeTab === listType ? 'active' : ''}`}
+        aria-pressed={activeTab === listType}
         onClick={() => onTabChange(listType)}
       >
-        <Icon className="tab-icon" />
+        <Icon className="tab-icon" aria-hidden="true" />
         {label}
-      </div>
+      </button>
     ))}
   </div>
 );

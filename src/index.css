@@ -1,5 +1,16 @@
 /* App.css */
 
+/* A <button> that looks like the element it replaces; the element's own class styles it. */
+.unstyled-button {
+  all: unset;
+  cursor: pointer;
+}
+
+.unstyled-button:focus-visible {
+  outline: 2px solid var(--my_blue);
+  outline-offset: 2px;
+}
+
 :root {
   --background_color: #212121;
   --my_blue: #69c5e9;
@@ -9,6 +20,12 @@
   --light_gray: #3b3b3b;
   --some_gray: #595858;
   --almost_white: #ebebeb;
+  --error_color: orangered;
+  --login_blue: #007bff;
+  --overlay: rgba(0, 0, 0, 0.8);
+  --disabled_text: rgb(155, 155, 155);
+  --scrollbar_thumb: #888;
+  --scrollbar_thumb_hover: #555;
 }
 
 .top-menu {
@@ -241,12 +258,12 @@ body {
 }
 
 .content::-webkit-scrollbar-thumb {
-  background-color: #888;
+  background-color: var(--scrollbar_thumb);
   border-radius: 4px;
 }
 
 .content::-webkit-scrollbar-thumb:hover {
-  background-color: #555;
+  background-color: var(--scrollbar_thumb_hover);
 }
 
 @media (max-width: 600px) {

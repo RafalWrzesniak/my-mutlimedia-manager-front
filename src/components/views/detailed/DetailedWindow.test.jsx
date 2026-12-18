@@ -85,6 +85,24 @@ describe('DetailedWindow', () => {
     expect(screen.getByDisplayValue('Platforma...')).toBeInTheDocument();
   });
 
+  it('hides rows without a value instead of showing placeholders', () => {
+    renderDetails(
+      game(1, { releaseDate: undefined, ratingValue: undefined, ratingCount: undefined, gamePlatform: [], publisher: null }),
+    );
+
+    expect(field('Studio')).toBe('Studio 1');
+    expect(screen.queryByText('Premiera')).not.toBeInTheDocument();
+    expect(screen.queryByText('Ocena')).not.toBeInTheDocument();
+    expect(screen.queryByText('Platformy')).not.toBeInTheDocument();
+    expect(screen.queryByText('Wydawca')).not.toBeInTheDocument();
+    expect(screen.queryByText(/undefined/)).not.toBeInTheDocument();
+  });
+
+  it('shows a rating without the number of votes', () => {
+    renderDetails(movie(1, { imDbRating: 7.5, imDbRatingVotes: null }));
+    expect(field('Ocena')).toBe('7.5');
+  });
+
   it('renders nothing for an unknown item', () => {
     const { container } = renderDetails({ id: 'other' });
     expect(container).toBeEmptyDOMElement();

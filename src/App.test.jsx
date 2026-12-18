@@ -257,6 +257,54 @@ describe('App', () => {
       expect(requestsTo('POST', '/book/createBookUrl')).toHaveLength(0);
     });
 
+    it('creates a list with a trimmed name and starts each dialog empty with the field focused', async () => {
+      await loginAndLoad();
+      server.use(
+        http.post(`${API}/book/list`, () =>
+          HttpResponse.json({ id: 'b-new', name: 'Nowa', listType: 'BOOK_LIST', bookWithUserDetailsDtos: [] }),
+        ),
+      );
+
+      await user.click(within(sidebar()).getByRole('button', { name: 'Dodaj' }));
+      expect(screen.getByRole('dialog', { name: 'Dodaj nową listę' })).toBeInTheDocument();
+      await vi.waitFor(() => expect(within(screen.getByRole('dialog')).getByRole('textbox')).toHaveFocus());
+      await user.keyboard('  Nowa  {Enter}');
+      expect(await within(sidebar()).findByRole('button', { name: 'Nowa' })).toBeInTheDocument();
+      expect(requestsTo('POST', '/book/list')[0].params).toEqual({ listName: 'Nowa' });
+
+      await user.click(within(sidebar()).getByRole('button', { name: 'Dodaj' }));
+      expect(within(screen.getByRole('dialog')).getByRole('textbox')).toHaveValue('');
+    });
+
+    it('opens the rename dialog with the current name and needs a different one', async () => {
+      await loginAndLoad();
+
+      await user.click(screen.getByRole('button', { name: 'Ulubione (2)' }));
+      await user.click(within(sidebar()).getByRole('button', { name: 'Edytuj' }));
+      const dialog = screen.getByRole('dialog', { name: 'Zmień nazwę listy' });
+      expect(within(dialog).getByRole('textbox')).toHaveValue('Ulubione');
+      await vi.waitFor(() => expect(within(dialog).getByRole('textbox')).toHaveFocus());
+      expect(within(dialog).getByRole('button', { name: 'Zmień' })).toBeDisabled();
+
+      await user.type(within(dialog).getByRole('textbox'), '  ');
+      expect(within(dialog).getByRole('button', { name: 'Zmień' })).toBeDisabled();
+    });
+
+    it('asks for a full link instead of adding an item from text that is not a URL', async () => {
+      await loginAndLoad();
+
+      await user.click(screen.getAllByRole('button', { name: 'Dodaj' }).find((b) => !sidebar().contains(b)));
+      const dialog = screen.getByRole('dialog', { name: 'Dodaj nowy element' });
+      await user.type(within(dialog).getByRole('textbox'), 'lubimyczytac.pl/ksiazka/50{Enter}');
+
+      expect(within(dialog).getByRole('alert')).toHaveTextContent('Podaj pełny link');
+      expect(within(dialog).getByRole('textbox')).toHaveAttribute('aria-invalid', 'true');
+      expect(requestsTo('POST', '/book/createBookUrl')).toHaveLength(0);
+
+      await user.type(within(dialog).getByRole('textbox'), 'x');
+      expect(within(dialog).queryByRole('alert')).not.toBeInTheDocument();
+    });
+
     it('adds an item from a URL to the chosen list and the all-items list', async () => {
       await loginAndLoad();
       server.use(http.post(`${API}/book/createBookUrl`, () => HttpResponse.json(book(50))));

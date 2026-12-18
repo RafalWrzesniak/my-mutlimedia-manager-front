@@ -62,7 +62,7 @@
   }
   
   .search-input::placeholder {
-    color: rgb(155, 155, 155);
+    color: var(--disabled_text);
   }
 
   .search-input:disabled {

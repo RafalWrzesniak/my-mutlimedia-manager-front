@@ -10,7 +10,7 @@ const ConfirmationDialog = ({ isOpen, onClose, dialogTitle, secondaryText, onUse
   }
 
   return (
-    <Modal isOpen={isOpen} onRequestClose={onClose} className="add-item-dialog-content" overlayClassName="add-item-dialog-overlay" style={position}>
+    <Modal isOpen={isOpen} onRequestClose={onClose} contentLabel={dialogTitle} className="add-item-dialog-content" overlayClassName="add-item-dialog-overlay" style={position}>
       <h2>{dialogTitle}</h2>
       {secondaryText}
       <div className="horizontal-container-right">

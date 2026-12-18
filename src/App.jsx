@@ -8,7 +8,9 @@ import TabMenu from './components/views/TabMenu';
 import Content from './components/views/Content';
 import Paginator from './components/views/Paginator';
 import { getUserListInfo } from './components/api/MultimediaManagerApi';
-import { tabToApi, isDesktop } from './components/utils/Utils';
+import { tabToApi } from './components/utils/Utils';
+import { useIsDesktop } from './state/useMediaQuery';
+import { COLORS } from './config/colors';
 import InitLoader from './components/utils/InitLoader';
 import TaskServiceDisplay from './components/utils/TaskServiceDisplay';
 import { useTaskActions, useTaskStatus } from './state/TaskStatusContext';
@@ -34,6 +36,7 @@ const App = () => {
   const [waitingForSync, setWaitingForSync] = useState(true);
   const [showTitle, setShowTitle] = useState(() => localStorage.getItem('savedShowTitle') === 'true');
 
+  const isDesktop = useIsDesktop();
   const taskService = useTaskActions();
   const taskStatus = useTaskStatus();
   const synchronizationService = SynchronizationService();
@@ -61,7 +64,7 @@ const App = () => {
   const handleListChange = (listId) => {
     view.selectList(listId);
     setIsMobileSideBarOpen(false);
-    if(!isDesktop()) {
+    if(!isDesktop) {
       setActiveItem(undefined);
     }
   };
@@ -167,30 +170,32 @@ const App = () => {
   return (
     <div className="app">
       <div className='top-menu'>
-        {!isDesktop() && isLoggedIn &&
+        {!isDesktop && isLoggedIn &&
           <div>
-            <AiOutlineMenu className='lists-menu' onClick={() => setIsMobileSideBarOpen(currentValue => !currentValue)} />
-            <Modal isOpen={isMobileSideBarOpen} onRequestClose={() => setIsMobileSideBarOpen(false)} className="mobile-left-panel" overlayClassName="add-item-dialog-overlay">
+            <button type='button' className='lists-menu unstyled-button' aria-label='Moje listy' aria-expanded={isMobileSideBarOpen} onClick={() => setIsMobileSideBarOpen(currentValue => !currentValue)}>
+              <AiOutlineMenu aria-hidden='true' />
+            </button>
+            <Modal isOpen={isMobileSideBarOpen} onRequestClose={() => setIsMobileSideBarOpen(false)} contentLabel='Moje listy' className="mobile-left-panel" overlayClassName="add-item-dialog-overlay">
               <Sidebar lists={tabLists} activeList={sidebarListId} onListChange={handleListChange} activeApi={activeTab} addNewList={addNewList} renameList={renameList} removeListInApp={removeList}  waitingForSync={waitingForSync}/>
             </Modal>
          </div>
          }
-        <div className='logo-placement' onClick={moveToDefaultView}>
-          {isDesktop() && <img className='logo' src='logo.png' alt="Logo" />}
-          {!isDesktop() && !taskStatus.loading && <img className='logo' src='logo.png' alt="Logo" />}
-          {!isDesktop() && taskStatus.loading &&
+        <button type='button' className='logo-placement unstyled-button' onClick={moveToDefaultView}>
+          {isDesktop && <img className='logo' src='logo.png' alt="Logo" />}
+          {!isDesktop && !taskStatus.loading && <img className='logo' src='logo.png' alt="Logo" />}
+          {!isDesktop && taskStatus.loading &&
               <div className={'small-loader-visible'}>
-                <RingLoader color={'#69c5e9'} size={20} />
+                <RingLoader color={COLORS.blue} size={20} />
               </div>
           }
-          {isDesktop() ? 'My Multimedia Manager' : activeList?.name}
-        </div>
-        {isDesktop() && <TaskServiceDisplay loading={taskStatus.loading} task={taskStatus.task} />}
+          {isDesktop ? 'My Multimedia Manager' : activeList?.name}
+        </button>
+        {isDesktop && <TaskServiceDisplay loading={taskStatus.loading} task={taskStatus.task} />}
         <div className='user-menu'>
-          {isLoggedIn && <RegularButton icon={<MdBrowserUpdated />} extraStyle={'icon-only'} onClick={refreshListsInApp} />}
+          {isLoggedIn && <RegularButton label='Odśwież listy' icon={<MdBrowserUpdated />} extraStyle={'icon-only'} onClick={refreshListsInApp} />}
           <div>
-            <CgProfile className='icon-user-menu'/>
-            {isDesktop() ? username : ''}
+            <CgProfile className='icon-user-menu' aria-hidden='true'/>
+            {isDesktop ? username : ''}
           </div>
         </div>
       </div>
@@ -198,7 +203,7 @@ const App = () => {
       {(isLoggedIn) && (
       <div className="container">
         <InitLoader loading={initLoading} />
-        {isDesktop() &&
+        {isDesktop &&
           <Sidebar lists={tabLists} activeList={sidebarListId} onListChange={handleListChange} activeApi={activeTab} addNewList={addNewList} renameList={renameList} removeListInApp={removeList} waitingForSync={waitingForSync} />
         }
         <div className='content-with-menu'>

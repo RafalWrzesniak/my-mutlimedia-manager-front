@@ -5,12 +5,6 @@ import { mediaTypeOf } from '../../config/mediaTypes';
   }
 
   function toLocalDate(value) {
-    if (value === undefined) {
-      return new Date();
-    }
-    if (value === null) {
-      return new Date(NaN);
-    }
     const dateOnly = typeof value === 'string' && value.match(/^(\d{4})-(\d{2})-(\d{2})$/);
     if (dateOnly) {
       return new Date(Number(dateOnly[1]), Number(dateOnly[2]) - 1, Number(dateOnly[3]));
@@ -23,6 +17,9 @@ import { mediaTypeOf } from '../../config/mediaTypes';
   }
 
   function formatDate(date) {
+    if (date === undefined || date === null || date === '') {
+      return '';
+    }
     const localDate = toLocalDate(date);
     if (Number.isNaN(localDate.getTime())) {
       return 'Invalid date';
@@ -57,8 +54,4 @@ import { mediaTypeOf } from '../../config/mediaTypes';
     return string;
   }
 
-   function isDesktop() {
-    return window.innerWidth > 600;
-   }
-
-  export { tabToApi, formatDate, todayIsoDate, formatTime, listToString, isDesktop }
+  export { tabToApi, formatDate, todayIsoDate, formatTime, listToString }
