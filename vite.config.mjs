@@ -10,6 +10,17 @@ export default defineConfig({
   build: {
     // Keep CRA's output directory: AWS Amplify deploys from build/ (amplify.yml).
     outDir: 'build',
+    rolldownOptions: {
+      output: {
+        // Libraries that rarely change get their own files, so browsers keep them cached across deploys.
+        codeSplitting: {
+          groups: [
+            { name: 'react', test: /node_modules[\\/](react|react-dom|scheduler)[\\/]/ },
+            { name: 'cognito', test: /node_modules[\\/](amazon-cognito-identity-js|@aws-crypto|buffer|base64-js|ieee754)[\\/]/ },
+          ],
+        },
+      },
+    },
   },
   test: {
     globals: true,

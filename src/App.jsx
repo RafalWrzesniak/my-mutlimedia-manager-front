@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { lazy, Suspense, useState } from 'react';
 import { useAuth } from './auth/useAuth';
 import { useUserLists } from './state/useUserLists';
 import { useListView } from './state/useListView';
@@ -17,7 +17,6 @@ import { useTaskActions, useTaskStatus } from './state/TaskStatusContext';
 import SynchronizationService from './components/utils/SynchronizationService';
 import AddItemDialog from './components/views/dialog/AddItemDialog';
 import ReactModal from 'react-modal';
-import DetailedWindow from './components/views/detailed/DetailedWindow';
 import Login from './components/credentials/Login';
 import { CgProfile } from 'react-icons/cg';
 import { AiOutlineMenu } from "react-icons/ai";
@@ -25,6 +24,8 @@ import Modal from 'react-modal';
 import {RingLoader} from "react-spinners";
 import { MdBrowserUpdated } from "react-icons/md";
 import RegularButton from './components/basic/RegularButton';
+
+const DetailedWindow = lazy(() => import('./components/views/detailed/DetailedWindow'));
 
 ReactModal.setAppElement('#root');
 
@@ -230,7 +231,11 @@ const App = () => {
             <Paginator totalPages={view.totalPages} currentPage={view.page} onPageChange={view.setPage} />
           </div>
         </div>
-        {(activeItem?.type === activeTab) && (<DetailedWindow item={activeItem} tabLists={tabLists} updateItem={updateItemInLists} addItemToListId={addItemToList} removeItemFromListId={removeItemFromList} closeDetails={() => setActiveItem(undefined)} />)}
+        {(activeItem?.type === activeTab) && (
+          <Suspense fallback={null}>
+            <DetailedWindow item={activeItem} tabLists={tabLists} updateItem={updateItemInLists} addItemToListId={addItemToList} removeItemFromListId={removeItemFromList} closeDetails={() => setActiveItem(undefined)} />
+          </Suspense>
+        )}
       </div>
       )}
     </div>

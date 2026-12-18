@@ -1,5 +1,5 @@
 import '../../../css/item-toolbar.css';
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
 import { addItemToList, finishItem, removeItemFromList, saveVariant } from '../../api/MultimediaManagerApi';
 import { mediaTypeOf } from '../../../config/mediaTypes';
 import { formatDate, todayIsoDate, tabToApi } from '../../utils/Utils';
@@ -17,14 +17,14 @@ const ItemToolbar = ({ lists, item, addItemToListId, removeItemFromListId, updat
   const mediaType = mediaTypeOf(item.type);
   const variant = mediaType?.variant;
 
-  const [initDropdownLists, setInitDropdownLists] = useState([]);
-  const [selectedVariant, setSelectedVariant] = useState('');
-  const [finishedOnDate, setFinishedOnDate] = useState('');
-  const [timeSpent, setTimeSpent] = useState('');
-  const [renderDropdownButton, setRenderDropDownButton] = useState(false);
+  const [selectedVariant, setSelectedVariant] = useState((variant && item[variant.itemField]) || '');
+  const [finishedOnDate, setFinishedOnDate] = useState(item.finishedOn || todayIsoDate());
+  const [timeSpent, setTimeSpent] = useState(item.playedHours ?? '');
   const [showingFinishButton, setShowingFinishButton] = useState(false);
-  
-  const listMappedToOptions = lists.map((list) => ({ value: list.id, label: list.name, listType: list.listType }));
+
+  const toOption = (list) => ({ value: list.id, label: list.name, listType: list.listType });
+  const listMappedToOptions = lists.map(toOption);
+  const listsContainingItem = lists.filter((list) => list.items.some((listItem) => listItem.id === item.id)).map(toOption);
 
   const addItemToListFunc = (list) => {
     addItemToList(item.id, list.value, tabToApi(list.listType))
@@ -37,17 +37,7 @@ const ItemToolbar = ({ lists, item, addItemToListId, removeItemFromListId, updat
       .catch(error => taskService.setError(error, `Nie udało się zapisać na serwerze usunięcia z listy "${list.label}"`));
     removeItemFromListId(item, list.value)
   };
-    
-  useEffect(() => {
-    setRenderDropDownButton(false);
-    setShowingFinishButton(false);
-    setFinishedOnDate(item.finishedOn || todayIsoDate())
-    setTimeSpent(item.playedHours ? item.playedHours : '')
-    setListsThatContainsItem();
-    setSelectedVariant((variant && item[variant.itemField]) || '')
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [item])
- 
+
   const changeVariant = (event) => {
     const value = event.target.value;
     setSelectedVariant(value);
@@ -89,26 +79,17 @@ const ItemToolbar = ({ lists, item, addItemToListId, removeItemFromListId, updat
     setShowingFinishButton(false)
   }
 
-  const setListsThatContainsItem = () => {
-    let foundLists = lists.filter(list => list.items.some(listItem => listItem.id === item.id))
-    let mappedLists = foundLists.map((list) => ({ value: list.id, label: list.name, listType: list.listType }));
-    setInitDropdownLists(mappedLists);
-    setRenderDropDownButton(true);
-  }
-
   return (
     <div className="item-toolbar">
       <div className='horizontal-container'>
-        {(renderDropdownButton) &&
-            (<DropdownButton
-                options={listMappedToOptions}
-                initialOptions={initDropdownLists}
-                placeholder='Wybierz liste'
-                isMulti={true}
-                onSelected={addItemToListFunc}
-                onDeselected={removeItemFromListFunc}
-            />)
-        }
+        <DropdownButton
+            options={listMappedToOptions}
+            selectedOptions={listsContainingItem}
+            placeholder='Wybierz liste'
+            isMulti={true}
+            onSelected={addItemToListFunc}
+            onDeselected={removeItemFromListFunc}
+        />
         <button type='button' className='close-detailed unstyled-button' aria-label='Zamknij szczegóły' title='Zamknij szczegóły' onClick={closeDetails}>
           <IoIosCloseCircleOutline aria-hidden='true' />
         </button>

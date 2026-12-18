@@ -31,6 +31,7 @@ const DetailedWindow = ({
   return (
     <div className="detailed-window">
       <ItemToolbar
+        key={item.id}
         item={item}
         lists={tabLists}
         updateItem={updateItem}

@@ -7,17 +7,16 @@ const InitLoader = ({ loading }) => {
     const [progress, setProgress] = useState(0);
 
     useEffect(() => {
-        let interval;
-        if (loading) {
-            interval = setInterval(() => {
-                setProgress(prevProgress => (prevProgress < 120 ? prevProgress + 1 : 120));
-            }, 120);
-        } else {
+        if (!loading) {
+            return undefined;
+        }
+        const interval = setInterval(() => {
+            setProgress(prevProgress => (prevProgress < 120 ? prevProgress + 1 : 120));
+        }, 120);
+        return () => {
             clearInterval(interval);
             setProgress(0);
-        }
-
-        return () => clearInterval(interval);
+        };
     }, [loading]);
 
     return (

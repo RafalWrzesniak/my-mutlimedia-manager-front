@@ -1,15 +1,11 @@
-import { useEffect, useState } from 'react';
 import Select, { components } from 'react-select';
 
-const DropdownButton = ({ options, initialOptions, placeholder, isMulti, onSelected, onDeselected }) => {
+const DropdownButton = ({ options, selectedOptions, placeholder, isMulti, onSelected, onDeselected }) => {
 
-    const [selectedOptions, setSelectedOptions] = useState(initialOptions);
-  
     const handleOptionChange = (selected) => {
 
         if(!isMulti) {
             onSelected(selected.value);
-            setSelectedOptions([selected])
             return;
         }
 
@@ -26,20 +22,7 @@ const DropdownButton = ({ options, initialOptions, placeholder, isMulti, onSelec
         if (newlySelectedList) {
             onSelected(newlySelectedList);
         }
-
-        setSelectedOptions(selected);
     };
-
-    useEffect(() => {
-        if(!isMulti) {
-            setSelectedOptions('');
-        }
-        // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [options])
-
-    useEffect(() => {
-        setSelectedOptions(initialOptions);
-    }, [initialOptions])
 
     const DropdownIndicator = (props) => {
         return (

@@ -29,6 +29,12 @@ async function loginAndLoad(lists = buildLists()) {
   return view;
 }
 
+// The details window is loaded lazily, so wait until it shows the item.
+async function openDetails(title) {
+  await user.click(screen.getByRole('button', { name: title }));
+  await screen.findByRole('link', { name: title });
+}
+
 function sidebar() {
   return screen.getByRole('heading', { name: 'Moje listy' }).closest('.sidebar');
 }
@@ -337,8 +343,8 @@ describe('App', () => {
 
       expect(await within(sidebar()).findByRole('button', { name: 'Wszystkie gry (3)' })).toBeInTheDocument();
       expect(requestsTo('POST', '/game/createGameUrl')[0].params).toMatchObject({ gamePlatform: 'PS5' });
-      await user.click(screen.getByRole('button', { name: 'Game 50' }));
-      expect(screen.getByDisplayValue('PS5')).toBeInTheDocument();
+      await openDetails('Game 50');
+      expect(await screen.findByDisplayValue('PS5')).toBeInTheDocument();
       await vi.waitFor(() => {
         const allGames = syncedLists().find((list) => list.id === 'g-all');
         expect(allGames.gameWithUserDetailsDtos.at(-1).userGamePlatform).toBe('PS5');
@@ -384,7 +390,7 @@ describe('App', () => {
       it('opens and closes the details of an item', async () => {
         await loginAndLoad();
 
-        await user.click(screen.getByRole('button', { name: 'Book 1' }));
+        await openDetails('Book 1');
         expect(screen.getByRole('link', { name: 'Book 1' })).toHaveAttribute('href', book(1).lubimyCzytacUrl);
         expect(screen.getByText('Author 1')).toBeInTheDocument();
 
@@ -392,11 +398,40 @@ describe('App', () => {
         expect(screen.queryByRole('link', { name: 'Book 1' })).not.toBeInTheDocument();
       });
 
+      it('starts the toolbar afresh for another item', async () => {
+        await loginAndLoad();
+
+        await openDetails('Book 1');
+        await user.click(screen.getByRole('button', { name: 'Ukończ' }));
+        expect(screen.getByLabelText('Data ukończenia')).toBeInTheDocument();
+
+        await openDetails('Book 2');
+        expect(screen.getByRole('link', { name: 'Book 2' })).toBeInTheDocument();
+        expect(screen.queryByLabelText('Data ukończenia')).not.toBeInTheDocument();
+        expect(screen.getByRole('button', { name: 'Ukończ' })).toBeInTheDocument();
+      });
+
+      it('shows the lists that contain the item and follows changes to them', async () => {
+        await loginAndLoad();
+        server.use(http.post(`${API}/book/list/add`, () => HttpResponse.json({})));
+
+        await openDetails('Book 1');
+        const toolbar = document.querySelector('.item-toolbar');
+        expect(within(toolbar).getByText('Wszystkie książki')).toBeInTheDocument();
+        expect(within(toolbar).queryByText('Ulubione')).not.toBeInTheDocument();
+
+        await user.click(within(toolbar).getByText('Wszystkie książki'));
+        await user.click(await screen.findByText('Ulubione', { selector: '[class*="option"]' }));
+
+        expect(await within(toolbar).findByText('Ulubione')).toBeInTheDocument();
+        expect(within(sidebar()).getByRole('button', { name: 'Ulubione (3)' })).toBeInTheDocument();
+      });
+
       it('marks an item as finished today', async () => {
         const { container } = await loginAndLoad();
         server.use(http.post(`${API}/book/finish`, () => HttpResponse.json({})));
 
-        await user.click(screen.getByRole('button', { name: 'Book 1' }));
+        await openDetails('Book 1');
         await user.click(screen.getByRole('button', { name: 'Ukończ' }));
         await user.click(container.querySelector('.finish-icon'));
 
@@ -415,7 +450,7 @@ describe('App', () => {
         vi.spyOn(console, 'error').mockImplementation(() => {});
         server.use(http.post(`${API}/book/finish`, () => new HttpResponse(null, { status: 500 })));
 
-        await user.click(screen.getByRole('button', { name: 'Book 1' }));
+        await openDetails('Book 1');
         await user.click(screen.getByRole('button', { name: 'Ukończ' }));
         await user.click(container.querySelector('.finish-icon'));
 
@@ -427,7 +462,7 @@ describe('App', () => {
         await loginAndLoad();
         server.use(http.post(`${API}/book/format`, () => HttpResponse.json({})));
 
-        await user.click(screen.getByRole('button', { name: 'Book 1' }));
+        await openDetails('Book 1');
         await user.selectOptions(screen.getByDisplayValue('Format...'), 'Digital');
 
         await vi.waitFor(() => expect(requestsTo('POST', '/book/format')).toHaveLength(1));
