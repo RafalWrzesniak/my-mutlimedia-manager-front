@@ -16,7 +16,6 @@ const DetailedWindow = ({
   updateItem,
   addItemToListId,
   removeItemFromListId,
-  taskService,
   closeDetails,
 }) => {
   const mediaType = mediaTypeOfItem(item);
@@ -34,7 +33,6 @@ const DetailedWindow = ({
         updateItem={updateItem}
         addItemToListId={addItemToListId}
         removeItemFromListId={removeItemFromListId}
-        taskService={taskService}
         closeDetails={closeDetails}
       />
       <img className="image" src={item.webImageUrl} alt={mediaType.imageAlt} />

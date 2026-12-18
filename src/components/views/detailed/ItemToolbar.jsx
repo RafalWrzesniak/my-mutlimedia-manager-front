@@ -6,11 +6,13 @@ import { formatDate, todayIsoDate, getFinishedOn, tabToApi } from '../../utils/U
 import RegularButton from '../../basic/RegularButton';
 import { MdDone } from 'react-icons/md';
 import DropdownButton from '../../basic/DropdownButton';
+import { useTaskActions } from '../../../state/TaskStatusContext';
 import { IoCheckmarkDoneSharp } from 'react-icons/io5';
 import { IoIosCloseCircleOutline } from "react-icons/io";
 
 
-const ItemToolbar = ({ lists, item, addItemToListId, removeItemFromListId, updateItem, taskService, closeDetails }) => {
+const ItemToolbar = ({ lists, item, addItemToListId, removeItemFromListId, updateItem, closeDetails }) => {
+  const taskService = useTaskActions();
   
   const mediaType = mediaTypeOfItem(item);
   const variant = mediaType?.variant;

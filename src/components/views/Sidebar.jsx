@@ -7,8 +7,10 @@ import ConfirmationDialog from './dialog/ConfirmationDialog';
 import RegularButton from '../basic/RegularButton';
 import { removeListFromUser } from '../api/MultimediaManagerApi';
 import { tabToApi } from '../utils/Utils';
+import { useTaskActions } from '../../state/TaskStatusContext';
 
-const Sidebar = ({ lists, activeList, onListChange, activeApi, addNewList, renameList, taskService, removeListInApp, waitingForSync }) => {
+const Sidebar = ({ lists, activeList, onListChange, activeApi, addNewList, renameList, removeListInApp, waitingForSync }) => {
+  const taskService = useTaskActions();
   
   const [isAddListDialogOpen, setIsAddListDialogOpen] = useState(false);
   const [isRenameListDialogOpen, setIsRenameListDialogOpen] = useState(false);
@@ -61,9 +63,9 @@ const Sidebar = ({ lists, activeList, onListChange, activeApi, addNewList, renam
       </div>
       <div className="sidebar-menu">
         <RegularButton text='Dodaj' icon={<MdPlaylistAdd/>} onClick={() => setIsAddListDialogOpen(true)} extraStyle='small' disabled={waitingForSync} />
-        <AddListDialog isOpen={isAddListDialogOpen} onClose={() => setIsAddListDialogOpen(false)} activeApi={activeApi} addNewList={addNewList} taskService={taskService} />
+        <AddListDialog isOpen={isAddListDialogOpen} onClose={() => setIsAddListDialogOpen(false)} activeApi={activeApi} addNewList={addNewList} />
         <RegularButton text='Edytuj' icon={<MdDriveFileRenameOutline/>} onClick={() => setIsRenameListDialogOpen(true)} extraStyle='small' disabled={waitingForSync} />
-        <RenameListDialog isOpen={isRenameListDialogOpen} onClose={() => setIsRenameListDialogOpen(false)} activeApi={activeApi} activeList={activeList} renameList={renameList} position={bottomRightOfActiveList} currentName={getCurrentList() && getCurrentList().name} taskService={taskService} />
+        <RenameListDialog isOpen={isRenameListDialogOpen} onClose={() => setIsRenameListDialogOpen(false)} activeApi={activeApi} activeList={activeList} renameList={renameList} position={bottomRightOfActiveList} currentName={getCurrentList() && getCurrentList().name} />
         <RegularButton text='Usuń' icon={<MdPlaylistRemove/>} onClick={() => setIsDeleteListDialogOpen(true)} extraStyle='small' disabled={waitingForSync || (getCurrentList() && getCurrentList().allContentList === true)} />
         <ConfirmationDialog isOpen={isDeleteListDialogOpen} onClose={() => setIsDeleteListDialogOpen(false)} onUserConfirm={removeList} secondaryText="Czy na pewno chcesz ją usunąć? Tego nie da się cofnąć!" dialogTitle={`Lista: ${getCurrentList() && getCurrentList().name}`} position={bottomRightOfActiveList} />
       </div>

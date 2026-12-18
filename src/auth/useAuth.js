@@ -2,6 +2,7 @@ import { useEffect, useEffectEvent, useState } from 'react';
 import { onSessionExpired, setToken } from '../components/api/httpClient';
 import { registerInApp } from '../components/api/MultimediaManagerApi';
 import { authenticate, signUp } from './cognito';
+import { useTaskActions } from '../state/TaskStatusContext';
 
 const PENDING_REGISTRATION = {
   userId: 'registrationDataUserId',
@@ -26,7 +27,8 @@ function clearPendingRegistration() {
   Object.values(PENDING_REGISTRATION).forEach((key) => localStorage.removeItem(key));
 }
 
-export function useAuth({ taskService, onLoggedIn, onSessionExpired: onExpired }) {
+export function useAuth({ onLoggedIn, onSessionExpired: onExpired }) {
+  const taskService = useTaskActions();
   const [user, setUser] = useState(null);
 
   const handleExpired = useEffectEvent(() => {

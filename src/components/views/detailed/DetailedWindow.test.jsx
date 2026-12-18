@@ -1,8 +1,7 @@
 import { render, screen } from '@testing-library/react';
 import DetailedWindow from './DetailedWindow';
 import { book, game, movie } from '../../../test/fixtures';
-
-const taskService = { setTask: vi.fn(), setError: vi.fn() };
+import { TaskStatusProvider } from '../../../state/TaskStatusContext';
 
 function renderDetails(item) {
   return render(
@@ -12,9 +11,9 @@ function renderDetails(item) {
       updateItem={vi.fn()}
       addItemToListId={vi.fn()}
       removeItemFromListId={vi.fn()}
-      taskService={taskService}
       closeDetails={vi.fn()}
     />,
+    { wrapper: TaskStatusProvider },
   );
 }
 

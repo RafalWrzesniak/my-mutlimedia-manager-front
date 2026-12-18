@@ -11,7 +11,7 @@ import { getUserListInfo } from './components/api/MultimediaManagerApi';
 import { tabToApi, displayTitle, isDesktop } from './components/utils/Utils';
 import InitLoader from './components/utils/InitLoader';
 import TaskServiceDisplay from './components/utils/TaskServiceDisplay';
-import TaskService from './components/utils/TaskService';
+import { useTaskActions, useTaskStatus } from './state/TaskStatusContext';
 import SynchronizationService from './components/utils/SynchronizationService';
 import AddItemDialog from './components/views/dialog/AddItemDialog';
 import ReactModal from 'react-modal';
@@ -35,7 +35,8 @@ const App = () => {
   const [waitingForSync, setWaitingForSync] = useState(true);
   const [showTitle, setShowTitle] = useState(() => localStorage.getItem('savedShowTitle') === 'true');
 
-  const taskService = TaskService();
+  const taskService = useTaskActions();
+  const taskStatus = useTaskStatus();
   const synchronizationService = SynchronizationService();
   const userLists = useUserLists();
   const view = useListView(userLists.lists, {
@@ -46,7 +47,6 @@ const App = () => {
   const { activeTab, tabLists, activeList } = view;
 
   const { isLoggedIn, username, logIn, register } = useAuth({
-    taskService,
     onLoggedIn: () => fetchInitialData(),
     onSessionExpired: () => {
       setActiveItem(undefined);
@@ -172,21 +172,21 @@ const App = () => {
           <div>
             <AiOutlineMenu className='lists-menu' onClick={() => setIsMobileSideBarOpen(currentValue => !currentValue)} />
             <Modal isOpen={isMobileSideBarOpen} onRequestClose={() => setIsMobileSideBarOpen(false)} className="mobile-left-panel" overlayClassName="add-item-dialog-overlay">
-              <Sidebar lists={tabLists} activeList={sidebarListId} onListChange={handleListChange} activeApi={activeTab} addNewList={addNewList} renameList={renameList} taskService={taskService} removeListInApp={removeList}  waitingForSync={waitingForSync}/>
+              <Sidebar lists={tabLists} activeList={sidebarListId} onListChange={handleListChange} activeApi={activeTab} addNewList={addNewList} renameList={renameList} removeListInApp={removeList}  waitingForSync={waitingForSync}/>
             </Modal>
          </div>
          }
         <div className='logo-placement' onClick={moveToDefaultView}>
           {isDesktop() && <img className='logo' src='logo.png' alt="Logo" />}
-          {!isDesktop() && !taskService.getLoading() && <img className='logo' src='logo.png' alt="Logo" />}
-          {!isDesktop() && taskService.getLoading() &&
+          {!isDesktop() && !taskStatus.loading && <img className='logo' src='logo.png' alt="Logo" />}
+          {!isDesktop() && taskStatus.loading &&
               <div className={'small-loader-visible'}>
                 <RingLoader color={'#69c5e9'} size={20} />
               </div>
           }
           {isDesktop() ? 'My Multimedia Manager' : activeList?.name}
         </div>
-        {isDesktop() && <TaskServiceDisplay loading={taskService.getLoading()} task={taskService.getTask()} />}
+        {isDesktop() && <TaskServiceDisplay loading={taskStatus.loading} task={taskStatus.task} />}
         <div className='user-menu'>
           {isLoggedIn && <RegularButton icon={<MdBrowserUpdated />} extraStyle={'icon-only'} onClick={refreshListsInApp} />}
           <div>
@@ -200,7 +200,7 @@ const App = () => {
       <div className="container">
         <InitLoader loading={initLoading} />
         {isDesktop() &&
-          <Sidebar lists={tabLists} activeList={sidebarListId} onListChange={handleListChange} activeApi={activeTab} addNewList={addNewList} renameList={renameList} taskService={taskService} removeListInApp={removeList} waitingForSync={waitingForSync} />
+          <Sidebar lists={tabLists} activeList={sidebarListId} onListChange={handleListChange} activeApi={activeTab} addNewList={addNewList} renameList={renameList} removeListInApp={removeList} waitingForSync={waitingForSync} />
         }
         <div className='content-with-menu'>
           <div className="tab-menu-container">
@@ -221,12 +221,12 @@ const App = () => {
               onSearchChange={view.setSearch}
               onShowTitleChange={changeShowTitle}
             />
-            <AddItemDialog isOpen={isDialogOpen} onClose={() => setIsDialogOpen(false)} lists={tabLists} activeApi={tabToApi(activeTab)} addItemToListId={addItemToList} taskService={taskService} />
+            <AddItemDialog isOpen={isDialogOpen} onClose={() => setIsDialogOpen(false)} lists={tabLists} activeApi={tabToApi(activeTab)} addItemToListId={addItemToList} />
             <Content items={view.items} activeItem={activeItem} onItemChange={handleItemChange} showTitle={showTitle} />
             <Paginator totalPages={view.totalPages} currentPage={view.page} onPageChange={view.setPage} />
           </div>
         </div>
-        {(activeItem && mediaTypeOfItem(activeItem)?.listType === activeTab) && (<DetailedWindow item={activeItem} tabLists={tabLists} updateItem={updateItemInLists} addItemToListId={addItemToList} removeItemFromListId={removeItemFromList} taskService={taskService} closeDetails={() => setActiveItem(undefined)} />)}
+        {(activeItem && mediaTypeOfItem(activeItem)?.listType === activeTab) && (<DetailedWindow item={activeItem} tabLists={tabLists} updateItem={updateItemInLists} addItemToListId={addItemToList} removeItemFromListId={removeItemFromList} closeDetails={() => setActiveItem(undefined)} />)}
       </div>
       )}
     </div>

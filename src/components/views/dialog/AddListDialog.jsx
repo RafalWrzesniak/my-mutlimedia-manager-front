@@ -4,8 +4,10 @@ import '../../../css/add-item-dialog.css';
 import { createNewList } from '../../api/MultimediaManagerApi';
 import RegularButton from '../../basic/RegularButton';
 import { tabToApi } from '../../utils/Utils';
+import { useTaskActions } from '../../../state/TaskStatusContext';
 
-const AddListDialog = ({ isOpen, onClose, activeApi, addNewList, taskService }) => {
+const AddListDialog = ({ isOpen, onClose, activeApi, addNewList }) => {
+  const taskService = useTaskActions();
 
   const [inputListName, setInputListName] = useState('');
 

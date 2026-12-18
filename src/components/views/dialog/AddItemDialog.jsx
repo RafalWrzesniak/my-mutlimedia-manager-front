@@ -5,8 +5,10 @@ import { createItemFromUrl } from '../../api/MultimediaManagerApi';
 import RegularButton from '../../basic/RegularButton';
 import { mediaTypeByApi, mediaTypeOfItem } from '../../../config/mediaTypes';
 import { displayTitle } from '../../utils/Utils';
+import { useTaskActions } from '../../../state/TaskStatusContext';
 
-const AddItemDialog = ({ isOpen, onClose, lists, activeApi, addItemToListId, taskService }) => {
+const AddItemDialog = ({ isOpen, onClose, lists, activeApi, addItemToListId }) => {
+  const taskService = useTaskActions();
 
   const mediaType = mediaTypeByApi(activeApi);
   const variant = mediaType?.variant;

@@ -3,10 +3,9 @@ import { useAuth } from './useAuth';
 import { cognito, session } from '../test/cognitoMock';
 import { http as httpClient } from '../components/api/httpClient';
 import { server, http, HttpResponse, API } from '../test/server';
+import { TaskStatusProvider } from '../state/TaskStatusContext';
 
 vi.mock('amazon-cognito-identity-js', () => import('../test/cognitoMock'));
-
-const taskService = { setTask: vi.fn(), setError: vi.fn(), clearTask: vi.fn() };
 
 beforeEach(() => {
   cognito.authenticate.mockReset();
@@ -14,7 +13,7 @@ beforeEach(() => {
 });
 
 function renderAuth(options = {}) {
-  return renderHook(() => useAuth({ taskService, ...options }));
+  return renderHook(() => useAuth(options), { wrapper: TaskStatusProvider });
 }
 
 describe('useAuth', () => {

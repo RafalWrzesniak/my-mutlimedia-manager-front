@@ -7,6 +7,7 @@ import { server, http, HttpResponse, API, requestsTo } from './test/server';
 import { cognito, session } from './test/cognitoMock';
 import { book, buildLists, game, todayIsoDateForTest } from './test/fixtures';
 import { setToken } from './components/api/httpClient';
+import { TaskStatusProvider } from './state/TaskStatusContext';
 
 vi.mock('amazon-cognito-identity-js', () => import('./test/cognitoMock'));
 
@@ -22,7 +23,7 @@ function mockDefaultApi(lists) {
 async function loginAndLoad(lists = buildLists()) {
   mockDefaultApi(lists);
   cognito.authenticate.mockImplementation((_, callbacks) => callbacks.onSuccess(session('Ala')));
-  const view = render(<App />);
+  const view = render(<App />, { wrapper: TaskStatusProvider });
   await user.type(screen.getByPlaceholderText('Adres email'), 'ala@example.com');
   await user.type(screen.getByPlaceholderText('Hasło'), 'Secret1!');
   await user.click(screen.getByRole('button', { name: 'Zaloguj' }));
@@ -48,7 +49,7 @@ beforeEach(() => {
 
 describe('App', () => {
   it('shows the login form first', () => {
-    render(<App />);
+    render(<App />, { wrapper: TaskStatusProvider });
     expect(screen.getByRole('heading', { name: 'Logowanie' })).toBeInTheDocument();
   });
 

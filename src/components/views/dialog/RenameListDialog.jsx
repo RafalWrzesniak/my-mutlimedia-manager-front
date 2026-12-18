@@ -4,8 +4,10 @@ import '../../../css/add-item-dialog.css';
 import { renameListOnServer } from '../../api/MultimediaManagerApi';
 import RegularButton from '../../basic/RegularButton';
 import { tabToApi } from '../../utils/Utils';
+import { useTaskActions } from '../../../state/TaskStatusContext';
 
-const RenameListDialog = ({ isOpen, onClose, activeApi, activeList, renameList, position, currentName, taskService }) => {
+const RenameListDialog = ({ isOpen, onClose, activeApi, activeList, renameList, position, currentName }) => {
+  const taskService = useTaskActions();
 
   const [newListName, setNewListName] = useState('');
 
