@@ -55,3 +55,13 @@
        font-size: 22px;
      }
    }
+
+  @media (min-width: 601px) and (max-width: 1200px) {
+    .tab-menu {
+      gap: 8px;
+    }
+
+    .tab {
+      padding: 8px 14px;
+    }
+  }

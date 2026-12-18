@@ -16,6 +16,7 @@ import TaskServiceDisplay from './components/utils/TaskServiceDisplay';
 import { useTaskActions, useTaskStatus } from './state/TaskStatusContext';
 import SynchronizationService from './components/utils/SynchronizationService';
 import AddItemDialog from './components/views/dialog/AddItemDialog';
+import { dialogPositionAt } from './components/views/dialog/dialogPosition';
 import ReactModal from 'react-modal';
 import Login from './components/credentials/Login';
 import { CgProfile } from 'react-icons/cg';
@@ -32,6 +33,7 @@ ReactModal.setAppElement('#root');
 const App = () => {
   const [activeItem, setActiveItem] = useState();
   const [isDialogOpen, setIsDialogOpen] = useState(false);
+  const [addItemDialogPosition, setAddItemDialogPosition] = useState();
   const [isMobileSideBarOpen, setIsMobileSideBarOpen] = useState(false);
   const [initLoading, setInitLoading] = useState(true);
   const [waitingForSync, setWaitingForSync] = useState(true);
@@ -76,6 +78,13 @@ const App = () => {
     } else {
       setActiveItem(undefined) 
     }    
+  };
+
+  // On desktop the dialog hangs from the bottom right corner of the "Dodaj" button; on a phone the CSS places it.
+  const openAddItemDialog = (event) => {
+    const button = event.currentTarget.getBoundingClientRect();
+    setAddItemDialogPosition(isDesktop ? dialogPositionAt(button.right, button.bottom) : undefined);
+    setIsDialogOpen(true);
   };
 
   const changeShowTitle = (value) => {
@@ -194,10 +203,12 @@ const App = () => {
         {isDesktop && <TaskServiceDisplay loading={taskStatus.loading} task={taskStatus.task} />}
         <div className='user-menu'>
           {isLoggedIn && <RegularButton label='Odśwież listy' icon={<MdBrowserUpdated />} extraStyle={'icon-only'} onClick={refreshListsInApp} />}
-          <div>
-            <CgProfile className='icon-user-menu' aria-hidden='true'/>
-            {isDesktop ? username : ''}
-          </div>
+          {isLoggedIn && (
+            <div>
+              <CgProfile className='icon-user-menu' aria-hidden='true'/>
+              {isDesktop ? username : ''}
+            </div>
+          )}
         </div>
       </div>
       {!isLoggedIn && !isRestoring && <Login onLogIn={logIn} onRegister={register} />}
@@ -219,14 +230,14 @@ const App = () => {
               recentlyDone={view.recentlyDone}
               showTitle={showTitle}
               waitingForSync={waitingForSync}
-              onAddItem={() => setIsDialogOpen(true)}
+              onAddItem={openAddItemDialog}
               onRecentlyDoneToggle={view.toggleRecentlyDone}
               onSortKeyChange={view.setSortKey}
               onSortDirectionToggle={view.toggleSortDirection}
               onSearchChange={view.setSearch}
               onShowTitleChange={changeShowTitle}
             />
-            <AddItemDialog isOpen={isDialogOpen} onClose={() => setIsDialogOpen(false)} lists={tabLists} activeApi={tabToApi(activeTab)} addItemToListId={addItemToList} />
+            <AddItemDialog isOpen={isDialogOpen} onClose={() => setIsDialogOpen(false)} position={addItemDialogPosition} lists={tabLists} activeApi={tabToApi(activeTab)} addItemToListId={addItemToList} />
             <Content items={view.items} activeItem={activeItem} onItemChange={handleItemChange} showTitle={showTitle} />
             <Paginator totalPages={view.totalPages} currentPage={view.page} onPageChange={view.setPage} />
           </div>

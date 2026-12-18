@@ -3,6 +3,7 @@ import { mediaTypeOf } from '../../../config/mediaTypes';
 import { formatDate, formatTime, listToString } from '../../utils/Utils';
 import DetailedField from './DetailedField';
 import ItemToolbar from './ItemToolbar';
+import Cover, { useCover } from '../../basic/Cover';
 
 const FORMATTERS = {
   date: formatDate,
@@ -22,6 +23,7 @@ const DetailedWindow = ({
   closeDetails,
 }) => {
   const mediaType = mediaTypeOf(item.type);
+  const cover = useCover(item.webImageUrl);
   if (!mediaType) {
     return null;
   }
@@ -39,7 +41,7 @@ const DetailedWindow = ({
         removeItemFromListId={removeItemFromListId}
         closeDetails={closeDetails}
       />
-      <img className="image" src={item.webImageUrl} alt={mediaType.imageAlt} />
+      <Cover className="image" src={item.webImageUrl} alt={mediaType.imageAlt} icon={mediaType.icon} cover={cover} />
       <div className="title">
         <a href={item[mediaType.urlKey]} target="_blank" rel="noopener noreferrer">
           {item.displayTitle}
@@ -53,7 +55,9 @@ const DetailedWindow = ({
           return <DetailedField key={field.label} description={field.label} value={format ? format(value) : value} />;
         })}
       </div>
-      <DetailedField description="Opis" value={item[mediaType.descriptionKey]} justified={true} />
+      {!isMissing(item[mediaType.descriptionKey]) && (
+        <DetailedField description="Opis" value={item[mediaType.descriptionKey]} justified={true} />
+      )}
     </div>
   );
 };

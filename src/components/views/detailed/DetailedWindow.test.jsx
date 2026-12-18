@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import DetailedWindow from './DetailedWindow';
 import { book as serverBook, game as serverGame, movie as serverMovie } from '../../../test/fixtures';
 import { normalizeItem } from '../../../state/normalize';
@@ -96,6 +96,20 @@ describe('DetailedWindow', () => {
     expect(screen.queryByText('Platformy')).not.toBeInTheDocument();
     expect(screen.queryByText('Wydawca')).not.toBeInTheDocument();
     expect(screen.queryByText(/undefined/)).not.toBeInTheDocument();
+  });
+
+  it('shows a placeholder instead of a missing or broken cover, and no empty description', () => {
+    renderDetails(game(1, { description: '' }));
+
+    expect(screen.getByRole('img', { name: 'game cover – brak okładki' })).toBeInTheDocument();
+    expect(screen.queryByText('Opis')).not.toBeInTheDocument();
+  });
+
+  it('switches to the placeholder when the cover fails to load', () => {
+    renderDetails(book(1));
+
+    fireEvent.error(screen.getByRole('img', { name: 'Book cover' }));
+    expect(screen.getByRole('img', { name: 'Book cover – brak okładki' })).toBeInTheDocument();
   });
 
   it('shows a rating without the number of votes', () => {

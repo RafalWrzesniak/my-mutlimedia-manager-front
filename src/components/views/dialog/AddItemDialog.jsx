@@ -143,7 +143,7 @@ const AddItemForm = ({ inputRef, onClose, lists, activeApi, addItemToListId }) =
   );
 };
 
-const AddItemDialog = ({ isOpen, onClose, lists, activeApi, addItemToListId }) => {
+const AddItemDialog = ({ isOpen, onClose, position, lists, activeApi, addItemToListId }) => {
   const inputRef = useRef(null);
 
   return (
@@ -154,6 +154,7 @@ const AddItemDialog = ({ isOpen, onClose, lists, activeApi, addItemToListId }) =
       contentLabel="Dodaj nowy element"
       className="add-item-dialog-content"
       overlayClassName="add-item-dialog-overlay"
+      style={position}
     >
       <h2>Dodaj nowy element</h2>
       <AddItemForm

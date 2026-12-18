@@ -1,0 +1,12 @@
+.cover-placeholder {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  background: linear-gradient(160deg, var(--light_gray), var(--background_color));
+  color: var(--disabled_text);
+}
+
+.cover-placeholder-icon {
+  font-size: 48px;
+}

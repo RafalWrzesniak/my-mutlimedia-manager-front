@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { MdPlaylistRemove, MdPlaylistAdd, MdDriveFileRenameOutline } from "react-icons/md";
 import '../../css/sidebar.css';
 import AddListDialog from './dialog/AddListDialog';
@@ -8,6 +8,8 @@ import RegularButton from '../basic/RegularButton';
 import { removeListFromUser } from '../api/MultimediaManagerApi';
 import { tabToApi } from '../utils/Utils';
 import { useTaskActions } from '../../state/TaskStatusContext';
+import { useIsDesktop } from '../../state/useMediaQuery';
+import { dialogPositionAt } from './dialog/dialogPosition';
 
 const Sidebar = ({ lists, activeList, onListChange, activeApi, addNewList, renameList, removeListInApp, waitingForSync }) => {
   const taskService = useTaskActions();
@@ -16,19 +18,24 @@ const Sidebar = ({ lists, activeList, onListChange, activeApi, addNewList, renam
   const [isRenameListDialogOpen, setIsRenameListDialogOpen] = useState(false);
   const [isDeleteListDialogOpen, setIsDeleteListDialogOpen] = useState(false);
   const [bottomRightOfActiveList, setBottomRightOfActiveList] = useState()
+  const [addListDialogPosition, setAddListDialogPosition] = useState();
+  const listsRef = useRef(null);
+  const isDesktop = useIsDesktop();
 
   const handleListChange = (event, list) => {
     const divRect = event.currentTarget.closest('li').getBoundingClientRect();
     const x = divRect.right;
     const y = divRect.bottom;
-    const position = {
-      content: {
-        left: Math.round(x)+'px',
-        top: Math.round(y)+'px'
-      }
-    };
-    setBottomRightOfActiveList(position)
+    setBottomRightOfActiveList(dialogPositionAt(x, y))
     onListChange(list.id);
+  };
+
+  // On desktop the dialog hangs from the bottom right corner of the first list; on a phone the CSS places it.
+  const openAddListDialog = () => {
+    const firstList = listsRef.current?.querySelector('li') ?? listsRef.current;
+    const rect = firstList?.getBoundingClientRect();
+    setAddListDialogPosition(isDesktop && rect ? dialogPositionAt(rect.right, rect.bottom) : undefined);
+    setIsAddListDialogOpen(true);
   };
 
   const removeList = () => {
@@ -50,7 +57,7 @@ const Sidebar = ({ lists, activeList, onListChange, activeApi, addNewList, renam
           <span className="sidebar-title"><h2>Moje listy</h2></span>
         </div>
         <hr className="divider" />
-        <ul>
+        <ul ref={listsRef}>
           {lists.map((list) => (
             <li
               key={list.id}
@@ -61,8 +68,8 @@ const Sidebar = ({ lists, activeList, onListChange, activeApi, addNewList, renam
         </ul>
       </div>
       <div className="sidebar-menu">
-        <RegularButton text='Dodaj' icon={<MdPlaylistAdd/>} onClick={() => setIsAddListDialogOpen(true)} extraStyle='small' disabled={waitingForSync} />
-        <AddListDialog isOpen={isAddListDialogOpen} onClose={() => setIsAddListDialogOpen(false)} activeApi={activeApi} addNewList={addNewList} />
+        <RegularButton text='Dodaj' icon={<MdPlaylistAdd/>} onClick={openAddListDialog} extraStyle='small' disabled={waitingForSync} />
+        <AddListDialog isOpen={isAddListDialogOpen} onClose={() => setIsAddListDialogOpen(false)} position={addListDialogPosition} activeApi={activeApi} addNewList={addNewList} />
         <RegularButton text='Edytuj' icon={<MdDriveFileRenameOutline/>} onClick={() => setIsRenameListDialogOpen(true)} extraStyle='small' disabled={waitingForSync} />
         <RenameListDialog isOpen={isRenameListDialogOpen} onClose={() => setIsRenameListDialogOpen(false)} activeApi={activeApi} activeList={activeList} renameList={renameList} position={bottomRightOfActiveList} currentName={getCurrentList() && getCurrentList().name} />
         <RegularButton text='Usuń' icon={<MdPlaylistRemove/>} onClick={() => setIsDeleteListDialogOpen(true)} extraStyle='small' disabled={waitingForSync || (getCurrentList() && getCurrentList().isAllList)} />

@@ -42,11 +42,11 @@ const AddListForm = ({ inputRef, onClose, activeApi, addNewList }) => {
   );
 };
 
-const AddListDialog = ({ isOpen, onClose, activeApi, addNewList }) => {
+const AddListDialog = ({ isOpen, onClose, position, activeApi, addNewList }) => {
   const inputRef = useRef(null);
 
   return (
-    <Modal isOpen={isOpen} onRequestClose={onClose} onAfterOpen={() => inputRef.current?.focus()} contentLabel="Dodaj nową listę" className="add-item-dialog-content" overlayClassName="add-item-dialog-overlay">
+    <Modal isOpen={isOpen} onRequestClose={onClose} onAfterOpen={() => inputRef.current?.focus()} contentLabel="Dodaj nową listę" className="add-item-dialog-content" overlayClassName="add-item-dialog-overlay" style={position}>
       <h2>Dodaj nową listę</h2>
       <AddListForm inputRef={inputRef} onClose={onClose} activeApi={activeApi} addNewList={addNewList} />
     </Modal>

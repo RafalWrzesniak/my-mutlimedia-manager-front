@@ -3,8 +3,11 @@ import { AiOutlineFieldTime } from 'react-icons/ai';
 import '../../css/item.css';
 import { formatDate } from '../utils/Utils';
 import { mediaTypeOf } from '../../config/mediaTypes';
+import Cover, { useCover } from '../basic/Cover';
 
 const Item = ({ product, isActive, onItemClick, showTitle }) => {
+  const mediaType = mediaTypeOf(product.type);
+  const cover = useCover(product.webImageUrl);
 
   const handleClick = () => {
     onItemClick();
@@ -14,17 +17,18 @@ const Item = ({ product, isActive, onItemClick, showTitle }) => {
     product.finishedOn && { icon: <IoCheckmarkDoneSharp />, text: formatDate(product.finishedOn) },
     product.playedHours && { icon: <AiOutlineFieldTime />, text: `${product.playedHours} godzin` },
   ].filter(Boolean);
-  const placeholders = Math.max(0, (mediaTypeOf(product.type)?.infoRows ?? 0) - infos.length);
+  const placeholders = Math.max(0, (mediaType?.infoRows ?? 0) - infos.length);
 
   return (
     <div className='wholeItem'>
       <div className="item-button-wrapper">
         <button className={`item-button ${isActive ? 'active' : ''}`} onClick={handleClick}>
-          <div className="item-image" style={{ backgroundImage: `url(${product.webImageUrl})` }}>
+          <div className="item-image">
+            <Cover className="item-cover" src={product.webImageUrl} alt="" icon={mediaType?.icon} cover={cover} />
             {(product.id.includes('serial')) && (
             <div className={`serial-info${isActive ? '-active' : ''}`}>SERIAL</div>
             )}
-            <div className={`item-overlay${showTitle ? '-static' : ''}`}>
+            <div className={`item-overlay${showTitle || cover.missing ? '-static' : ''}`}>
               <span className={"item-title"}>
                 {product.displayTitle}
               </span>
