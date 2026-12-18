@@ -100,9 +100,11 @@ body {
 .content-with-toolbar {
   background-color: var(--background_color);
   border-radius: 0 15px 15px 15px;
-  padding: 10px 10px 20px 10px;
+  padding: 10px 10px 10px 10px;
   flex: 1;
-  max-height: calc(100% - 50px);
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
 }
 
 @media (max-width: 600px) {
@@ -115,8 +117,7 @@ body {
 .content-with-menu {
   flex: 1;
   display: flex;
-  max-width: max-content;
-  min-height: max-content;
+  min-width: 0;
   flex-direction: column;
 }
 
@@ -137,7 +138,7 @@ body {
     margin-left: 1vw;
     margin-right: 1vw;
     max-height: 97vh;
-    height: 87vh;
+    height: 88vh;
   }
 }
 
@@ -168,11 +169,9 @@ body {
 }
 
 .horizontal-container-center {
-  position: relative;
-  bottom: 0;
-  left: 35%;
+  align-self: center;
   display: flex;
-  padding: 15px;
+  padding: 8px 15px;
   border-radius: 0 0 10px 10px;
   gap: 10px;
   width: max-content;
@@ -180,15 +179,8 @@ body {
   background-color: var(--background_color);
 }
 
-@media (max-width: 600px) {
-  .horizontal-container-center {
-    left: 20%;
-  }
-}
-
 .content {
   min-width: 200px;
-  max-height: calc(100% - 110px);
   min-height: 550px;
   display: flex;
   flex-wrap: wrap;
@@ -204,7 +196,6 @@ body {
 @media (max-width: 1700px) {
   .content {
     min-height: 440px;
-    max-height: calc(100% - 100px);
   }
 }
 

@@ -3,8 +3,8 @@ import { http } from './httpClient';
 
 // Every function resolves with the response body and rejects when the request fails.
 
-async function getData(url, params) {
-  const response = await http.get(url, { params });
+async function getData(url, params, signal) {
+  const response = await http.get(url, { params, signal });
   return response.data;
 }
 
@@ -25,16 +25,30 @@ export const getUserListInfo = (syncRequest) => postData('/user/lists', undefine
 
 export const sendSyncInfo = (syncInfo) => postData('/user/sync', undefined, syncInfo);
 
-export const getListById = ({ listId, apiType, page, direction, sortKey, pageSize, propertyName, valueToFind }) =>
-  getData(`/${apiType}/list`, {
-    listId,
-    direction: direction || 'ASC',
-    sortKey: sortKey || 'id',
-    page: page || 0,
-    pageSize: pageSize || 30,
-    propertyName: propertyName || undefined,
-    value: valueToFind || undefined,
-  });
+export const getListById = ({
+  listId,
+  apiType,
+  page,
+  direction,
+  sortKey,
+  pageSize,
+  propertyName,
+  valueToFind,
+  signal,
+}) =>
+  getData(
+    `/${apiType}/list`,
+    {
+      listId,
+      direction: direction || 'ASC',
+      sortKey: sortKey || 'id',
+      page: page || 0,
+      pageSize: pageSize || 30,
+      propertyName: propertyName || undefined,
+      value: valueToFind || undefined,
+    },
+    signal,
+  );
 
 // `variant` is the book format or the game platform; movies have none.
 export function createItemFromUrl(apiType, url, listId, variant) {

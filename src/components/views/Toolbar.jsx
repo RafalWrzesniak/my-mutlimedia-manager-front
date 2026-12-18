@@ -1,4 +1,3 @@
-import { useEffect, useState, forwardRef, useImperativeHandle } from 'react';
 import { AiOutlineAppstoreAdd, AiOutlineFileDone } from 'react-icons/ai';
 import { BsSortDown, BsSortUp } from 'react-icons/bs';
 import '../../css/toolbar.css';
@@ -6,117 +5,45 @@ import RegularButton from '../basic/RegularButton';
 import Switch from "react-switch";
 import { mediaTypeOf } from '../../config/mediaTypes';
 
-const Toolbar = forwardRef(function Toolbar(props, ref) {
-
-  const [recentlyDoneIsActive, setRecentlyDoneIsActive] = useState(false);
-  const [selectedSortingOption, setSelectedSortingOption] = useState('createdOn');
-  const [propertyToFind, setPropertyToFind] = useState('');
-  const [searchInputValue, setSearchInputValue] = useState('');
-  const [sortingDirection, setSortingDirection] = useState('ASC');
-  const [showTitle, setShowTitle] = useState(false);
-
-  const handleSortChange = (event) => {
-    const selectedOption = event.target.value;
-    setSelectedSortingOption(selectedOption);
-    if (props.handleSortChange) {
-      props.handleSortChange(selectedOption);
-    }
-  };
-
-  const handleRecentlyDone = () => {
-    if (props.handleRecentlyDone) {
-      props.handleRecentlyDone();
-      setRecentlyDoneIsActive(!recentlyDoneIsActive)
-    }
-  };
-
-  const handleSearchInputChange = (event) => {
-      const inputValue = event.target.value;
-      setSearchInputValue(inputValue);
-      if(props.handleSearchInputChange && propertyToFind) {
-        props.handleSearchInputChange(propertyToFind, inputValue);
-      }
-  }
-
-  const handleChangingPropertyToFind = (event) => {
-    let propertyToFind = event.target.value;
-    setPropertyToFind(propertyToFind)
-    if(props.handleSearchInputChange) {
-      props.handleSearchInputChange(propertyToFind, searchInputValue);
-    }
-  }
-
-  const handleAddItem = () => {
-    if (props.handleAddItem) {
-      props.handleAddItem();
-    }
-  };
-
-  const turnOffRecentlyDoneButton = () => {
-    setRecentlyDoneIsActive(false)
-  }
-
-  const clearSearchInput = () => {
-    setSearchInputValue('');
-    setPropertyToFind(mediaTypeOf(props.activeTab).defaultSearchField)
-  }
-
-  const restartSorting = () => {
-    setSelectedSortingOption('createdOn');
-    setSortingDirection('ASC');
-  }
-
-  const handleSortDirectionChange = () => {
-    const newSortingDirection = sortingDirection === 'ASC' ? 'DESC' : 'ASC';
-    setSortingDirection(newSortingDirection);
-    if (props.handleSortDirectionChange) {
-      props.handleSortDirectionChange(newSortingDirection);
-    }
-  }
-
-  useImperativeHandle(ref, () => ({
-    turnOffRecentlyDoneButton, clearSearchInput, restartSorting
-  }));
-
-
-
-  const switchShowTitle = function (state) {
-    if(props.switchShowTitle) {
-      props.switchShowTitle(state);
-      setShowTitle(state);
-      localStorage.setItem('savedShowTitle', state);
-    }
-  };
-
-  useEffect(() => {
-    let savedShowTitle = localStorage.getItem('savedShowTitle');
-    if(savedShowTitle) {
-      setShowTitle(savedShowTitle === 'true');
-    }
-  }, [])
+const Toolbar = ({
+  activeTab,
+  sort,
+  search,
+  recentlyDone,
+  showTitle,
+  waitingForSync,
+  onAddItem,
+  onRecentlyDoneToggle,
+  onSortKeyChange,
+  onSortDirectionToggle,
+  onSearchChange,
+  onShowTitleChange,
+}) => {
+  const mediaType = mediaTypeOf(activeTab);
+  const disabled = recentlyDone || waitingForSync;
 
   return (
     <div className="toolbar" >
-      <RegularButton text='Dodaj' icon={<AiOutlineAppstoreAdd/>} onClick={handleAddItem} disabled={recentlyDoneIsActive || props.waitingForSync} />
-      <RegularButton text='Ostatnie' icon={<AiOutlineFileDone/>} onClick={handleRecentlyDone} isActive={recentlyDoneIsActive} />
+      <RegularButton text='Dodaj' icon={<AiOutlineAppstoreAdd/>} onClick={onAddItem} disabled={disabled} />
+      <RegularButton text='Ostatnie' icon={<AiOutlineFileDone/>} onClick={onRecentlyDoneToggle} isActive={recentlyDone} />
 
-      <select className="select-wrapper" value={selectedSortingOption} onChange={handleSortChange} disabled={recentlyDoneIsActive || props.waitingForSync} >
-        {mediaTypeOf(props.activeTab).sortFields.map((option) => (
+      <select className="select-wrapper" value={sort.key} onChange={(event) => onSortKeyChange(event.target.value)} disabled={disabled} >
+        {mediaType.sortFields.map((option) => (
           <option className="select-option" key={option.value} value={option.value}>
             {option.label}
           </option>
         ))}
       </select>
 
-      {sortingDirection === 'DESC' ? 
-        <RegularButton text='Malejąco' icon={<BsSortDown/>} onClick={handleSortDirectionChange} disabled={recentlyDoneIsActive || props.waitingForSync} /> :
-        <RegularButton text='Rosnąco' icon={<BsSortUp/>} onClick={handleSortDirectionChange} disabled={recentlyDoneIsActive || props.waitingForSync} />
+      {sort.direction === 'DESC' ?
+        <RegularButton text='Malejąco' icon={<BsSortDown/>} onClick={onSortDirectionToggle} disabled={disabled} /> :
+        <RegularButton text='Rosnąco' icon={<BsSortUp/>} onClick={onSortDirectionToggle} disabled={disabled} />
       }
       <div className="input-with-select">
-        <input type="text" className="search-input" value={searchInputValue} placeholder="Wyszukiwanie..." 
-          disabled={recentlyDoneIsActive || props.waitingForSync} maxLength={15} onChange={handleSearchInputChange} />
-          <select className="select-input" onChange={handleChangingPropertyToFind} value={propertyToFind} disabled={recentlyDoneIsActive || props.waitingForSync} >
-            {mediaTypeOf(props.activeTab).searchFields.map((option) => (
+        <input type="text" className="search-input" value={search.text} placeholder="Wyszukiwanie..."
+          disabled={disabled} maxLength={15} onChange={(event) => onSearchChange(search.field, event.target.value)} />
+          <select className="select-input" onChange={(event) => onSearchChange(event.target.value, search.text)} value={search.field} disabled={disabled} >
+            {mediaType.searchFields.map((option) => (
               <option className="select-option" key={option.value} value={option.value}>
                 {option.label}
               </option>
@@ -125,13 +52,12 @@ const Toolbar = forwardRef(function Toolbar(props, ref) {
       </div>
 
       <div className={'title-switch'}>
-        <Switch onChange={switchShowTitle} checked={showTitle} offColor={'#3b3b3b'} onColor={'#21d810'} height={15} width={35} offHandleColor={'#ebebeb'} onHandleColor={'#ebebeb'} />
+        <Switch onChange={onShowTitleChange} checked={showTitle} offColor={'#3b3b3b'} onColor={'#21d810'} height={15} width={35} offHandleColor={'#ebebeb'} onHandleColor={'#ebebeb'} />
         Tytuły
       </div>
 
     </div>
   );
-});
-
+};
 
 export default Toolbar;
