@@ -1,47 +1,51 @@
-import { http as client, onSessionExpired, SessionExpiredError } from './httpClient';
+import { http as client, onSessionExpired, SessionExpiredError, setTokenProvider } from './httpClient';
 import { server, http, HttpResponse, API, requests } from '../../test/server';
-
-function jwt(payload) {
-  const encode = (value) => btoa(JSON.stringify(value)).replace(/=+$/, '');
-  return `${encode({ alg: 'none' })}.${encode(payload)}.signature`;
-}
-
-const nowInSeconds = () => Math.floor(Date.now() / 1000);
 
 describe('httpClient', () => {
   let expired;
   let unsubscribe;
+  let authorization;
 
   beforeEach(() => {
     expired = vi.fn();
     unsubscribe = onSessionExpired(expired);
-    server.use(http.get(`${API}/ping`, () => HttpResponse.json({ pong: true })));
+    server.use(
+      http.get(`${API}/ping`, ({ request }) => {
+        authorization = request.headers.get('Authorization');
+        return HttpResponse.json({ pong: true });
+      }),
+    );
   });
 
   afterEach(() => unsubscribe());
 
-  it('sends a valid token', async () => {
-    const token = jwt({ exp: nowInSeconds() + 3600 });
-    localStorage.setItem('authorizationBearer', token);
-
+  it('sends no token before sign-in', async () => {
     await client.get('/ping');
-
-    expect(expired).not.toHaveBeenCalled();
-    expect(requests).toHaveLength(1);
+    expect(authorization).toBeNull();
   });
 
-  it('ends the session without sending a request when the token has expired', async () => {
-    localStorage.setItem('authorizationBearer', jwt({ exp: nowInSeconds() - 1 }));
+  it('asks the token provider for the token on every request', async () => {
+    const tokens = ['first', 'second'];
+    setTokenProvider(async () => tokens.shift());
+
+    await client.get('/ping');
+    expect(authorization).toBe('first');
+    await client.get('/ping');
+    expect(authorization).toBe('second');
+    expect(expired).not.toHaveBeenCalled();
+  });
+
+  it('ends the session without sending a request when there is no token any more', async () => {
+    setTokenProvider(async () => undefined);
 
     await expect(client.get('/ping')).rejects.toBeInstanceOf(SessionExpiredError);
 
     expect(expired).toHaveBeenCalledTimes(1);
     expect(requests).toHaveLength(0);
-    expect(localStorage.getItem('authorizationBearer')).toBeNull();
   });
 
   it('ends the session when the server answers 401', async () => {
-    localStorage.setItem('authorizationBearer', 'not-a-jwt');
+    setTokenProvider(async () => 'jwt');
     server.use(http.get(`${API}/ping`, () => new HttpResponse(null, { status: 401 })));
 
     await expect(client.get('/ping')).rejects.toBeInstanceOf(SessionExpiredError);

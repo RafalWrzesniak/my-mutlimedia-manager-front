@@ -1,4 +1,4 @@
-import { expect, login, shownTitles, sidebar, test, toolbar } from './support/app.js';
+import { expect, expireStoredTokens, login, shownTitles, sidebar, test, toolbar } from './support/app.js';
 import { TEST_USER } from './support/fakeCognito.js';
 
 test('logs in and shows the first page of the first book list', async ({ page, api }) => {
@@ -55,15 +55,41 @@ test('opens the details of an item', async ({ page }) => {
   await expect(page.getByText('Author 1')).toBeVisible();
 });
 
-test('returns to the login form when the session expires', async ({ page, api }) => {
+test('keeps the user signed in after a reload', async ({ page, cognito }) => {
+  await login(page);
+
+  await page.reload();
+
+  await expect(sidebar(page).getByRole('button', { name: 'Wszystkie książki (35)' })).toBeVisible();
+  await expect(page.getByText(TEST_USER.preferredUsername)).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Logowanie' })).toBeHidden();
+  expect(cognito.operations.filter((operation) => operation === 'InitiateAuth')).toHaveLength(1);
+});
+
+test('refreshes expired tokens before calling the API', async ({ page, api, cognito }) => {
+  await login(page);
+  await expireStoredTokens(page);
+
+  await toolbar(page).locator('select.select-wrapper').selectOption('title');
+
+  await expect(shownTitles(page).first()).toHaveText('Book 1');
+  expect(cognito.operations).toContain('GetTokensFromRefreshToken');
+  const listRequest = api.requestsTo('GET', '/book/list').at(-1);
+  expect(JSON.parse(Buffer.from(listRequest.authorization.split('.')[1], 'base64url'))).toMatchObject({ refreshed: true });
+});
+
+test('returns to the login form when the session cannot be refreshed', async ({ page, api, cognito }) => {
   await login(page);
   const requestsBefore = api.state.requests.length;
-  // A token whose exp claim is in the past.
-  await page.evaluate(() => localStorage.setItem('authorizationBearer', `e30.${btoa('{"exp":1}')}.sig`));
+  cognito.rejectRefresh = true;
+  await expireStoredTokens(page);
 
   await toolbar(page).locator('select.select-wrapper').selectOption('title');
 
   await expect(page.getByRole('heading', { name: 'Logowanie' })).toBeVisible();
   await expect(page.getByText('Sesja wygasła, zaloguj się ponownie')).toBeVisible();
   expect(api.state.requests).toHaveLength(requestsBefore);
+
+  await page.reload();
+  await expect(page.getByRole('heading', { name: 'Logowanie' })).toBeVisible();
 });

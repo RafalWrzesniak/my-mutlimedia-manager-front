@@ -1,28 +1,60 @@
-import { AuthenticationDetails, CognitoUser, CognitoUserAttribute, CognitoUserPool } from 'amazon-cognito-identity-js';
+import { CognitoAuth, UserAlreadyAuthenticatedException } from 'amazon-cognito-identity-js';
 
-function userPool() {
-  return new CognitoUserPool({
-    UserPoolId: import.meta.env.VITE_USER_POOL_ID,
-    ClientId: import.meta.env.VITE_CLIENT_ID,
+let auth;
+
+function cognito() {
+  auth ??= new CognitoAuth({
+    userPoolId: import.meta.env.VITE_USER_POOL_ID,
+    clientId: import.meta.env.VITE_CLIENT_ID,
   });
+  return auth;
 }
 
-export function authenticate(email, password) {
-  return new Promise((resolve, reject) => {
-    const user = new CognitoUser({ Username: email, Pool: userPool() });
-    user.authenticateUser(new AuthenticationDetails({ Username: email, Password: password }), {
-      onSuccess: resolve,
-      onFailure: reject,
-    });
-  });
+export class SignInStepError extends Error {
+  constructor(step) {
+    super(`Sign-in needs another step: ${step}`);
+    this.name = 'SignInStepError';
+    this.step = step;
+  }
 }
 
-export function signUp(username, email, password) {
-  const attributes = [
-    new CognitoUserAttribute({ Name: 'email', Value: email }),
-    new CognitoUserAttribute({ Name: 'preferred_username', Value: username }),
-  ];
-  return new Promise((resolve, reject) => {
-    userPool().signUp(email, password, attributes, null, (error, result) => (error ? reject(error) : resolve(result)));
+async function startSignIn(email, password) {
+  try {
+    return await cognito().signIn({ username: email, password });
+  } catch (error) {
+    if (!(error instanceof UserAlreadyAuthenticatedException)) throw error;
+    await cognito().signOut();
+    return cognito().signIn({ username: email, password });
+  }
+}
+
+export async function signIn(email, password) {
+  const { isSignedIn, nextStep } = await startSignIn(email, password);
+  if (!isSignedIn) {
+    throw new SignInStepError(nextStep.signInStep);
+  }
+  return currentUser();
+}
+
+export async function currentUser() {
+  const { tokens } = await cognito().fetchAuthSession();
+  return tokens?.idToken ? { name: tokens.idToken.payload.preferred_username } : undefined;
+}
+
+export async function idToken() {
+  const { tokens } = await cognito().fetchAuthSession();
+  return tokens?.idToken?.toString();
+}
+
+export async function signUp(username, email, password) {
+  const { userId } = await cognito().signUp({
+    username: email,
+    password,
+    options: { userAttributes: { email, preferred_username: username } },
   });
+  return { userId };
+}
+
+export function endSession() {
+  return cognito().signOut();
 }

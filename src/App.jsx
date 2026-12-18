@@ -45,7 +45,7 @@ const App = () => {
   });
   const { activeTab, tabLists, activeList } = view;
 
-  const { isLoggedIn, username, logIn, register } = useAuth({
+  const { isRestoring, isLoggedIn, username, logIn, register } = useAuth({
     onLoggedIn: () => fetchInitialData(),
     onSessionExpired: () => {
       setActiveItem(undefined);
@@ -194,7 +194,7 @@ const App = () => {
           </div>
         </div>
       </div>
-      {(!isLoggedIn) && <Login onLogIn={logIn} onRegister={register} />}
+      {!isLoggedIn && !isRestoring && <Login onLogIn={logIn} onRegister={register} />}
       {(isLoggedIn) && (
       <div className="container">
         <InitLoader loading={initLoading} />

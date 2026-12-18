@@ -2,8 +2,6 @@ import axios from 'axios';
 
 export const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:8080';
 
-const TOKEN_KEY = 'authorizationBearer';
-
 export class SessionExpiredError extends Error {
   constructor() {
     super('Session expired');
@@ -23,26 +21,14 @@ export function onSessionExpired(handler) {
   };
 }
 
-export function setToken(token) {
-  localStorage.setItem(TOKEN_KEY, token);
-}
+let tokenProvider;
 
-export function clearToken() {
-  localStorage.removeItem(TOKEN_KEY);
-}
-
-// Reads the `exp` claim of a JWT. Returns undefined when the token cannot be read.
-function tokenExpiry(token) {
-  try {
-    const payload = JSON.parse(atob(token.split('.')[1].replace(/-/g, '+').replace(/_/g, '/')));
-    return typeof payload.exp === 'number' ? payload.exp * 1000 : undefined;
-  } catch {
-    return undefined;
-  }
+export function setTokenProvider(provider) {
+  tokenProvider = provider;
 }
 
 function expireSession() {
-  clearToken();
+  tokenProvider = undefined;
   sessionExpiredHandler();
 }
 
@@ -62,12 +48,10 @@ export const http = axios.create({
   paramsSerializer: { serialize: serializeParams },
 });
 
-http.interceptors.request.use((config) => {
-  const token = localStorage.getItem(TOKEN_KEY);
-  if (token) {
-    // An expired token would only get a 401 back, so skip the round trip and end the session right away.
-    const expiresAt = tokenExpiry(token);
-    if (expiresAt !== undefined && expiresAt <= Date.now()) {
+http.interceptors.request.use(async (config) => {
+  if (tokenProvider) {
+    const token = await tokenProvider();
+    if (!token) {
       expireSession();
       throw new SessionExpiredError();
     }

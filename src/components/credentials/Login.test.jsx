@@ -3,15 +3,16 @@ import userEvent from '@testing-library/user-event';
 import Login from './Login';
 import { useAuth } from '../../auth/useAuth';
 import { server, http, HttpResponse, API, requestsTo } from '../../test/server';
-import { cognito, session } from '../../test/cognitoMock';
+import { cognito, cognitoError } from '../../test/cognitoMock';
 import { TaskStatusProvider, useTaskStatus } from '../../state/TaskStatusContext';
 
 vi.mock('amazon-cognito-identity-js', () => import('../../test/cognitoMock'));
 
 // The form together with the hook that talks to Cognito and the status message, as App wires them.
 function LoginWithAuth({ onLoggedIn = vi.fn() }) {
-  const { isLoggedIn, username, logIn, register } = useAuth({ onLoggedIn });
+  const { isRestoring, isLoggedIn, username, logIn, register } = useAuth({ onLoggedIn });
   const { task } = useTaskStatus();
+  if (isRestoring) return null;
   return (
     <>
       <p role="status">{task}</p>
@@ -21,42 +22,45 @@ function LoginWithAuth({ onLoggedIn = vi.fn() }) {
 }
 
 beforeEach(() => {
-  cognito.authenticate.mockReset();
-  cognito.signUp.mockReset();
+  cognito.reset();
   vi.spyOn(console, 'error').mockImplementation(() => {});
 });
 
 describe('Login', () => {
-  it('logs in and stores the token', async () => {
-    cognito.authenticate.mockImplementation((_, cb) => cb.onSuccess(session('Ala')));
+  it('logs in', async () => {
     const onSuccessfulLogin = vi.fn();
     render(<LoginWithAuth onLoggedIn={onSuccessfulLogin} />, { wrapper: TaskStatusProvider });
 
-    await userEvent.type(screen.getByPlaceholderText('Adres email'), 'ala@example.com');
+    await userEvent.type(await screen.findByPlaceholderText('Adres email'), 'ala@example.com');
     await userEvent.type(screen.getByPlaceholderText('Hasło'), 'Secret1!');
     await userEvent.click(screen.getByRole('button', { name: 'Zaloguj' }));
 
-    expect(cognito.authenticate).toHaveBeenCalledWith(
-      { Username: 'ala@example.com', Password: 'Secret1!' },
-      expect.anything(),
-    );
+    expect(cognito.signIn).toHaveBeenCalledWith({ username: 'ala@example.com', password: 'Secret1!' });
     await vi.waitFor(() => expect(onSuccessfulLogin).toHaveBeenCalledWith('Ala'));
-    expect(localStorage.getItem('authorizationBearer')).toBe('jwt');
     expect(screen.getByText('Zalogowano: Ala')).toBeInTheDocument();
   });
 
-  it.each([
-    ['Incorrect username or password.', 'Niepoprawny login lub hasło dla użytkownika: ala@example.com'],
-    ['User does not exist.', 'Nie znaleziono użytkownika z mailem: ala@example.com'],
-  ])('translates the Cognito error "%s"', async (cognitoMessage, shown) => {
-    cognito.authenticate.mockImplementation((_, cb) => cb.onFailure(new Error(cognitoMessage)));
+  it('shows a translated error and keeps the email', async () => {
+    cognito.signIn.mockRejectedValue(cognitoError('NotAuthorizedException', 'Incorrect username or password.'));
     render(<LoginWithAuth />, { wrapper: TaskStatusProvider });
 
-    await userEvent.type(screen.getByPlaceholderText('Adres email'), 'ala@example.com');
+    await userEvent.type(await screen.findByPlaceholderText('Adres email'), 'ala@example.com');
     await userEvent.type(screen.getByPlaceholderText('Hasło'), 'x');
     await userEvent.click(screen.getByRole('button', { name: 'Zaloguj' }));
 
-    expect(await screen.findByText(shown)).toBeInTheDocument();
+    expect(await screen.findByText('Niepoprawny login lub hasło dla użytkownika: ala@example.com')).toBeInTheDocument();
+    expect(screen.getByPlaceholderText('Adres email')).toHaveValue('ala@example.com');
+    expect(screen.getByPlaceholderText('Hasło')).toHaveValue('');
+  });
+
+  it('shows the Cognito error of a failed registration', async () => {
+    cognito.signUp.mockRejectedValue(cognitoError('UsernameExistsException', 'An account with the given email already exists.'));
+    render(<LoginWithAuth />, { wrapper: TaskStatusProvider });
+
+    await fillRegistration({ username: 'Alicja' });
+
+    expect(await screen.findByText('Ten adres email jest już zajęty')).toBeInTheDocument();
+    expect(screen.getByPlaceholderText('E-mail')).toHaveValue('');
   });
 
   async function fillRegistration({
@@ -65,7 +69,7 @@ describe('Login', () => {
     password = 'Secret1!',
     repeated = 'Secret1!',
   }) {
-    await userEvent.click(screen.getByText('Zarejestruj'));
+    await userEvent.click(await screen.findByText('Zarejestruj'));
     await userEvent.type(screen.getByPlaceholderText('Nazwa użytkownika'), username);
     await userEvent.type(screen.getByPlaceholderText('E-mail'), email);
     await userEvent.type(screen.getByPlaceholderText('Hasło'), password);
@@ -87,14 +91,18 @@ describe('Login', () => {
   });
 
   it('registers and finishes app registration on the first login', async () => {
-    cognito.signUp.mockImplementation((email, password, attrs, validation, cb) => cb(null, { userSub: 'sub-1' }));
-    cognito.authenticate.mockImplementation((_, cb) => cb.onSuccess(session('Alicja')));
+    cognito.nextUser = 'Alicja';
     server.use(http.post(`${API}/user/register`, () => HttpResponse.json({})));
     const onSuccessfulLogin = vi.fn();
     render(<LoginWithAuth onLoggedIn={onSuccessfulLogin} />, { wrapper: TaskStatusProvider });
 
     await fillRegistration({ username: 'Alicja' });
     expect(screen.getByText(/Konto utworzone/)).toBeInTheDocument();
+    expect(cognito.signUp).toHaveBeenCalledWith({
+      username: 'ala@example.com',
+      password: 'Secret1!',
+      options: { userAttributes: { email: 'ala@example.com', preferred_username: 'Alicja' } },
+    });
 
     await userEvent.type(screen.getByPlaceholderText('Adres email'), 'ala@example.com');
     await userEvent.type(screen.getByPlaceholderText('Hasło'), 'Secret1!');
@@ -110,8 +118,7 @@ describe('Login', () => {
   });
 
   it('does not continue when the app registration fails and retries on the next login', async () => {
-    cognito.signUp.mockImplementation((email, password, attrs, validation, cb) => cb(null, { userSub: 'sub-1' }));
-    cognito.authenticate.mockImplementation((_, cb) => cb.onSuccess(session('Alicja')));
+    cognito.nextUser = 'Alicja';
     server.use(http.post(`${API}/user/register`, () => new HttpResponse(null, { status: 500 })));
     const onSuccessfulLogin = vi.fn();
     render(<LoginWithAuth onLoggedIn={onSuccessfulLogin} />, { wrapper: TaskStatusProvider });
@@ -125,6 +132,7 @@ describe('Login', () => {
       'Nie udało się zainicjalizować konta. Spróbuj zalogować się ponownie.',
     );
     expect(onSuccessfulLogin).not.toHaveBeenCalled();
+    expect(cognito.signOut).toHaveBeenCalled();
     expect(screen.getByRole('heading', { name: 'Logowanie' })).toBeInTheDocument();
     expect(localStorage.getItem('registrationDataUserId')).toBe('sub-1');
   });

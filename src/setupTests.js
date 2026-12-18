@@ -1,6 +1,7 @@
 import '@testing-library/jest-dom/vitest';
 import { cleanup } from '@testing-library/react';
 import { server, requests } from './test/server';
+import { setTokenProvider } from './components/api/httpClient';
 
 // App.jsx calls ReactModal.setAppElement('#root') at import time.
 const root = document.createElement('div');
@@ -13,5 +14,6 @@ afterEach(() => {
   server.resetHandlers();
   requests.length = 0;
   localStorage.clear();
+  setTokenProvider(undefined);
 });
 afterAll(() => server.close());

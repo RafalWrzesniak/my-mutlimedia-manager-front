@@ -1,7 +1,7 @@
 import { useEffect, useEffectEvent, useState } from 'react';
-import { onSessionExpired, setToken } from '../components/api/httpClient';
+import { onSessionExpired, setTokenProvider } from '../components/api/httpClient';
 import { registerInApp } from '../components/api/MultimediaManagerApi';
-import { authenticate, signUp } from './cognito';
+import { currentUser, endSession, idToken, signIn, signUp } from './cognito';
 import { useTaskActions } from '../state/TaskStatusContext';
 
 const PENDING_REGISTRATION = {
@@ -27,20 +27,15 @@ function clearPendingRegistration() {
   Object.values(PENDING_REGISTRATION).forEach((key) => localStorage.removeItem(key));
 }
 
+const LEGACY_TOKEN_KEY = 'authorizationBearer';
+
 export function useAuth({ onLoggedIn, onSessionExpired: onExpired }) {
   const taskService = useTaskActions();
   const [user, setUser] = useState(null);
+  const [isRestoring, setIsRestoring] = useState(true);
 
-  const handleExpired = useEffectEvent(() => {
-    setUser(null);
-    onExpired?.();
-  });
-
-  useEffect(() => onSessionExpired(handleExpired), []);
-
-  const logIn = async (email, password) => {
-    const session = await authenticate(email, password);
-    setToken(session.idToken.jwtToken);
+  const startSession = async (signedInUser) => {
+    setTokenProvider(idToken);
 
     const registration = pendingRegistration();
     if (registration) {
@@ -48,6 +43,8 @@ export function useAuth({ onLoggedIn, onSessionExpired: onExpired }) {
       try {
         await registerInApp(registration.userId, registration.username, registration.email);
       } catch (error) {
+        setTokenProvider(undefined);
+        await endSession().catch(() => {});
         taskService.setError(error, 'Nie udało się zainicjalizować konta. Spróbuj zalogować się ponownie.');
         return;
       }
@@ -55,17 +52,38 @@ export function useAuth({ onLoggedIn, onSessionExpired: onExpired }) {
       taskService.clearTask();
     }
 
-    const name = session.idToken.payload.preferred_username;
-    setUser({ name });
-    onLoggedIn?.(name);
+    setUser(signedInUser);
+    onLoggedIn?.(signedInUser.name);
+  };
+
+  const handleExpired = useEffectEvent(() => {
+    setUser(null);
+    endSession().catch(() => {});
+    onExpired?.();
+  });
+
+  const restoreSession = useEffectEvent((signedInUser) => startSession(signedInUser));
+
+  useEffect(() => onSessionExpired(handleExpired), []);
+  useEffect(() => {
+    localStorage.removeItem(LEGACY_TOKEN_KEY);
+    currentUser()
+      .then((signedInUser) => signedInUser && restoreSession(signedInUser))
+      .catch((error) => console.error('Nie udało się odtworzyć sesji:', error))
+      .finally(() => setIsRestoring(false));
+  }, []);
+
+  const logIn = async (email, password) => {
+    await startSession(await signIn(email, password));
   };
 
   const register = async (username, email, password) => {
-    const result = await signUp(username, email, password);
-    savePendingRegistration({ userId: result.userSub, username, email });
+    const { userId } = await signUp(username, email, password);
+    savePendingRegistration({ userId, username, email });
   };
 
   return {
+    isRestoring,
     isLoggedIn: user !== null,
     username: user?.name ?? '',
     logIn,

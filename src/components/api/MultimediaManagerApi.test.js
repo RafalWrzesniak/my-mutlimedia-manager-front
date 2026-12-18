@@ -1,5 +1,6 @@
 import * as api from './MultimediaManagerApi';
 import { server, http, HttpResponse, API, requests } from '../../test/server';
+import { setTokenProvider } from './httpClient';
 
 function lastRequest() {
   return requests[requests.length - 1];
@@ -10,8 +11,8 @@ beforeEach(() => {
 });
 
 describe('MultimediaManagerApi', () => {
-  it('sends the stored bearer token and resolves with the body', async () => {
-    localStorage.setItem('authorizationBearer', 'jwt-token');
+  it('sends the bearer token and resolves with the body', async () => {
+    setTokenProvider(async () => 'jwt-token');
     let authorization;
     server.use(
       http.post(`${API}/user/lists`, ({ request }) => {

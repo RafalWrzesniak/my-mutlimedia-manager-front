@@ -96,7 +96,13 @@ export async function fakeApi(page, { lists = buildLists() } = {}) {
     }
     const url = new URL(request.url());
     const params = Object.fromEntries(url.searchParams);
-    const entry = { method: request.method(), path: url.pathname, params, body: readJson(request) };
+    const entry = {
+      method: request.method(),
+      path: url.pathname,
+      params,
+      body: readJson(request),
+      authorization: request.headers().authorization,
+    };
     state.requests.push(entry);
 
     const found = match(entry.method, entry.path);

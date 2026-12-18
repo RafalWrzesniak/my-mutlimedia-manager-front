@@ -4,9 +4,8 @@ import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import App from './App';
 import { server, http, HttpResponse, API, requestsTo } from './test/server';
-import { cognito, session } from './test/cognitoMock';
+import { cognito } from './test/cognitoMock';
 import { book, buildLists, game, todayIsoDateForTest } from './test/fixtures';
-import { setToken } from './components/api/httpClient';
 import { TaskStatusProvider } from './state/TaskStatusContext';
 
 vi.mock('amazon-cognito-identity-js', () => import('./test/cognitoMock'));
@@ -22,9 +21,8 @@ function mockDefaultApi(lists) {
 
 async function loginAndLoad(lists = buildLists()) {
   mockDefaultApi(lists);
-  cognito.authenticate.mockImplementation((_, callbacks) => callbacks.onSuccess(session('Ala')));
   const view = render(<App />, { wrapper: TaskStatusProvider });
-  await user.type(screen.getByPlaceholderText('Adres email'), 'ala@example.com');
+  await user.type(await screen.findByPlaceholderText('Adres email'), 'ala@example.com');
   await user.type(screen.getByPlaceholderText('Hasło'), 'Secret1!');
   await user.click(screen.getByRole('button', { name: 'Zaloguj' }));
   await screen.findByRole('button', { name: 'Wszystkie książki (35)' });
@@ -44,13 +42,25 @@ function syncedLists() {
 }
 
 beforeEach(() => {
+  cognito.reset();
   vi.spyOn(console, 'log').mockImplementation(() => {});
 });
 
 describe('App', () => {
-  it('shows the login form first', () => {
+  it('shows the login form when there is no stored session', async () => {
     render(<App />, { wrapper: TaskStatusProvider });
-    expect(screen.getByRole('heading', { name: 'Logowanie' })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: 'Logowanie' })).toBeInTheDocument();
+  });
+
+  it('restores a stored session without showing the login form', async () => {
+    mockDefaultApi(buildLists());
+    cognito.storeSession('Ala');
+    render(<App />, { wrapper: TaskStatusProvider });
+
+    expect(await screen.findByRole('button', { name: 'Wszystkie książki (35)' })).toBeInTheDocument();
+    expect(screen.getByText('Ala')).toBeInTheDocument();
+    expect(screen.queryByRole('heading', { name: 'Logowanie' })).not.toBeInTheDocument();
+    expect(cognito.signIn).not.toHaveBeenCalled();
   });
 
   describe('after login', () => {
@@ -313,8 +323,7 @@ describe('App', () => {
 
     it('returns to the login form when the session expires', async () => {
       await loginAndLoad();
-      // A token whose exp claim is in the past.
-      setToken(`e30.${btoa(JSON.stringify({ exp: 1 }))}.sig`);
+      cognito.dropSession();
 
       await user.selectOptions(screen.getByDisplayValue('Utworzono'), 'title');
 

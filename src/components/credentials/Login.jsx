@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import '../../css/login.css';
+import { authErrorMessage } from '../../auth/authErrors';
 
 const Login = ({ onLogIn, onRegister }) => {
   
@@ -32,9 +33,8 @@ const Login = ({ onLogIn, onRegister }) => {
     try {
       await onLogIn(username, password);
     } catch (error) {
-      console.error('Błąd logowania:', error.message);
-      handleErrorMessage(error.message);
-      clearInputs();
+      console.error('Błąd logowania:', error);
+      handleError(error);
     }
   }
 
@@ -45,8 +45,8 @@ const Login = ({ onLogIn, onRegister }) => {
     try {
       await onRegister(username, email, password);
     } catch (error) {
-      console.error('Błąd rejestracji:', error.message);
-      handleErrorMessage(error.message);
+      console.error('Błąd rejestracji:', error);
+      handleError(error);
       return;
     }
     setIsRegistering(false);
@@ -74,24 +74,16 @@ const Login = ({ onLogIn, onRegister }) => {
     return true;
   }
 
-  const handleErrorMessage = (message) => {
-    if(message.includes('Password did not conform with policy') || message.includes('Member must satisfy regular expression pattern')) {
-      setMessageText('Hasło zbyt proste. Minimum 8 znaków, cyfra, mała i duża litera oraz znak specjalny są wymagane')
+  const handleError = (error) => {
+    const { text, clear } = authErrorMessage(error, { email: isRegistering ? email : username });
+    if (clear.includes('password')) {
       setPassword('');
       setRepeatedPassword('');
-    } else if(message === 'Invalid email address format.') {
-      setMessageText('Nieprawidłowy adres email')
-      setEmail('')
-    } else if(message.includes('An account with the given email already exists')) {
-      setMessageText('Ten adres email jest już zajęty')
-      setEmail('')
-    } else if(message === 'User does not exist.') {
-      setMessageText('Nie znaleziono użytkownika z mailem: ' + username)
-    } else if(message === 'Incorrect username or password.') {
-      setMessageText('Niepoprawny login lub hasło dla użytkownika: ' + username)
-    } else if(message === 'Missing required parameter USERNAME') {
-      setMessageText('Podaj adres email do zalogowania')
     }
+    if (clear.includes('email')) {
+      setEmail('');
+    }
+    setMessageText(text);
     setShouldShowMessage(true);
     setIsMessageError(true);
   }
