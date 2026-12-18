@@ -4,7 +4,7 @@
       justify-content: flex-start;
       padding: 10px;
       gap: 10px;
-      background-color: var(--background_color);
+      background-color: var(--surface-1);
     }
 
   @media (max-width: 600px) {
@@ -19,19 +19,19 @@
   }
  
   .select-input:disabled {
-    color: var(--light_gray);
+    color: var(--disabled);
     background: transparent;
-    border-color: var(--light_gray);
+    border-color: var(--border);
   }
 
   .select-input {
     transition: border-color 0.5s ease, color 0.5s ease;
     background-color: transparent;
-    color: var(--almost_white);
+    color: var(--text);
     padding: 5px;
     height: 38px;
     width: min-content;
-    border: solid 2px var(--light_gray);
+    border: solid 2px var(--border);
     border-radius: 0 5px 5px 0;
     margin-left: -2px;
     font-size: 14px;
@@ -39,41 +39,51 @@
   }
 
   .select-input:hover:not(:disabled) {
-    border-color: var(--my_blue);
-    color: var(--my_blue);
+    border-color: var(--accent);
+    color: var(--accent);
     cursor: pointer;
   }
   
   .search-input {
     padding: 5px;
-    background-color: var(--background_color);
-    border: solid 2px var(--light_gray);
+    background-color: var(--surface-1);
+    border: solid 2px var(--border);
     border-radius: 5px 0 0 5px;
     outline: none;
     width: 160px;
     height: 38px;
     box-sizing: border-box;
-    color: var(--almost_white);
+    color: var(--text);
     font-size: 14px;
   }
   
+  /* The input and the select share one border line (margin-left: -2px on the select);
+     the highlighted one is drawn on top, so its frame is complete. */
+  .search-input,
+  .select-input {
+    position: relative;
+  }
+
+  .search-input:focus,
+  .select-input:hover:not(:disabled),
+  .select-input:focus {
+    z-index: 1;
+  }
+
+  .search-input:focus {
+    border-color: var(--accent);
+  }
+
   .search-input::placeholder {
-    color: var(--disabled_text);
+    color: var(--text-muted);
   }
 
   .search-input:disabled {
     background: transparent;
-    color: var(--light_gray);
-    border-color: var(--light_gray);
+    color: var(--disabled);
+    border-color: var(--disabled-border);
   }
 
-  .title-switch {
-    align-items: center;
-    margin-left: 5px;
-    font-size: 14px;
-    height: max-content;
-    width: min-content;
-  }
 
   @media (max-width: 600px) {
     .search-input {

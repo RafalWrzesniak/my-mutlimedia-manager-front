@@ -16,9 +16,9 @@
     top: 17vh;
     left: 30vh;
     width: 500px;
-    background-color: var(--background_color);
+    background-color: var(--surface-1);
     border-radius: 0px 8px 8px 8px;
-    border: solid 2px var(--my_blue);
+    border: solid 2px var(--accent);
     padding: 20px 30px 10px 20px;
   }
 
@@ -39,11 +39,11 @@
     top: 0;
     left: 0;
     height: 100%;
-    background-color: var(--light_gray);
+    background-color: var(--surface-2);
   }
   
   .add-item-dialog-content:not(:focus) {
-    border-color: var(--my_blue);
+    border-color: var(--accent);
   }
   
   .add-item-dialog-content h2 {
@@ -64,21 +64,26 @@
     width: 200px;
     padding: 5px;
     margin-top: 5px;
-    border: 1px solid var(--light_gray);
+    border: 1px solid var(--border);
     border-radius: 4px;
-    background-color: var(--some_gray);
-    color: var(--almost_white);
+    background-color: var(--surface-input);
+    color: var(--text);
   }
 
+  .add-item-dialog-content select:focus,
+  .add-item-dialog-content input:focus {
+    border-color: var(--accent);
+    outline: none;
+  }
 
   .add-item-dialog-content input {
     width: 96%;
     padding: 5px;
     margin-top: 5px;
-    border: 1px solid var(--light_gray);
+    border: 1px solid var(--border);
     border-radius: 4px;
-    background-color: var(--some_gray);
-    color: var(--almost_white);
+    background-color: var(--surface-input);
+    color: var(--text);
   }
 
   .select-container {
@@ -86,8 +91,8 @@
   }
   
   .select-dropdown {
-    background-color: var(--almost_white);
-    border: 1px solid var(--some_gray);
+    background-color: var(--text);
+    border: 1px solid var(--border);
     border-radius: 4px;
     padding: 5px;
     width: 100%;
@@ -95,16 +100,16 @@
   }
     
   .select-option {
-    background-color: var(--light_gray);
-    color: var(--almost_white);
+    background-color: var(--surface-2);
+    color: var(--text);
     padding: 2px;
   }  
 
   input::placeholder {
-    color: var(--disabled_text);
+    color: var(--text-muted);
   }
   
   .dialog-error {
     margin: 0 0 10px;
-    color: var(--error_color);
+    color: var(--danger);
   }

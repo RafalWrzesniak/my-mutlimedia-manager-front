@@ -23,7 +23,7 @@ import { CgProfile } from 'react-icons/cg';
 import { AiOutlineMenu } from "react-icons/ai";
 import Modal from 'react-modal';
 import {RingLoader} from "react-spinners";
-import { MdBrowserUpdated } from "react-icons/md";
+import { MdRefresh } from "react-icons/md";
 import RegularButton from './components/basic/RegularButton';
 
 const DetailedWindow = lazy(() => import('./components/views/detailed/DetailedWindow'));
@@ -195,16 +195,16 @@ const App = () => {
           {!isDesktop && !taskStatus.loading && <img className='logo' src='logo.png' alt="Logo" />}
           {!isDesktop && taskStatus.loading &&
               <div className={'small-loader-visible'}>
-                <RingLoader color={COLORS.blue} size={20} />
+                <RingLoader color={COLORS.accent} size={20} />
               </div>
           }
           {isDesktop ? 'My Multimedia Manager' : activeList?.name}
         </button>
         {isDesktop && <TaskServiceDisplay loading={taskStatus.loading} task={taskStatus.task} />}
         <div className='user-menu'>
-          {isLoggedIn && <RegularButton label='Odśwież listy' icon={<MdBrowserUpdated />} extraStyle={'icon-only'} onClick={refreshListsInApp} />}
+          {isLoggedIn && <RegularButton label='Odśwież listy' icon={<MdRefresh />} extraStyle={'icon-only'} onClick={refreshListsInApp} />}
           {isLoggedIn && (
-            <div>
+            <div className='user-name'>
               <CgProfile className='icon-user-menu' aria-hidden='true'/>
               {isDesktop ? username : ''}
             </div>

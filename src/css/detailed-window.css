@@ -3,7 +3,7 @@
     max-width: 17vw;
     overflow-y: auto;
     overflow-x: hidden;
-    background-color: var(--background_color);
+    background-color: var(--surface-1);
     border: 2px solid transparent;
     border-radius: 15px;
     padding: 20px;
@@ -39,7 +39,7 @@
   }
 
   .close-detailed:hover {
-    color: var(--my_blue);
+    color: var(--accent);
     cursor: pointer;
   }
 
@@ -58,7 +58,7 @@
 
   .title {
     font-size: 20px;
-    color: var(--almost_white);
+    color: var(--text);
     font-weight: bold;
     text-align: center;
     text-decoration: none;
@@ -72,7 +72,7 @@
 
   .title a {
     transition: color 0.3s ease;
-    color: var(--almost_white); 
+    color: var(--text); 
     text-decoration: none;
   }
 
@@ -92,16 +92,16 @@
   }
   
   .detailed-window::-webkit-scrollbar-track {
-    background-color: var(--light_gray);
+    background-color: var(--surface-2);
   }
   
   .detailed-window::-webkit-scrollbar-thumb {
-    background-color: var(--scrollbar_thumb);
+    background-color: var(--scrollbar-thumb);
     border-radius: 4px;
   }
   
   .detailed-window::-webkit-scrollbar-thumb:hover {
-    background-color: var(--scrollbar_thumb_hover);
+    background-color: var(--scrollbar-thumb-hover);
   }
 
   @media (max-width: 600px) {

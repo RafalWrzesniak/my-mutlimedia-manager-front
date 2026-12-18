@@ -1,6 +1,6 @@
 import '../../css/regular-button.css';
 
-const RegularButton = ({ text, label, icon, onClick, disabled, isActive, extraStyle, type = 'button' }) => {
+const RegularButton = ({ text, label, icon, onClick, disabled, isActive, extraStyle, danger, type = 'button' }) => {
 
     return (
         <button
@@ -9,7 +9,7 @@ const RegularButton = ({ text, label, icon, onClick, disabled, isActive, extraSt
             aria-label={label}
             title={label}
             aria-pressed={isActive === undefined ? undefined : isActive}
-            className={`regular-button${extraStyle ? `-${extraStyle}` : ""}${isActive ? "-actived" : ""}`}
+            className={`regular-button${extraStyle ? `-${extraStyle}` : ""}${isActive ? "-actived" : ""}${danger ? " button-danger" : ""}`}
             disabled={disabled}>
 
             {icon && (<div className='button-icon'>{icon}</div>)}

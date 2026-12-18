@@ -7,7 +7,7 @@ const TaskServiceDisplay = ({ task, loading }) => {
     return (
       <div className="task-display">
         <div className={`small-loader${loading ? '-visible' : ''}`}>
-            <RingLoader color={COLORS.blue} size={20} />
+            <RingLoader color={COLORS.accent} size={20} />
         </div>
         <div className="displayed-task-text">
           {task}

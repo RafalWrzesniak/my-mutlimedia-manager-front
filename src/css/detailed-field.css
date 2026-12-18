@@ -7,19 +7,19 @@
   
   .value {
     font-size: 16px;
-    color: var(--almost_white);
+    color: var(--text);
     margin-bottom: 3px;
     text-align: left;
   }
   
   .description {
     font-size: 14px;
-    color: var(--some_gray);
+    color: var(--text-muted);
   }
     
   .value-justified {
     font-size: 16px;
-    color: var(--almost_white);
+    color: var(--text);
     margin-bottom: 3px;
     text-align: justify;
   }

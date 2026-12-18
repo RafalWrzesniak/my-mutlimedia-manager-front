@@ -6,7 +6,7 @@
     height: max-content;
     max-height: 80vh;
     overflow: auto;
-    background-color: var(--light_gray);
+    background-color: var(--surface-2);
     display: flex;
     flex-direction: column;
     justify-content: space-between;
@@ -24,7 +24,7 @@
     margin-bottom: 20px;
     border: none;
     border-top: 2px solid;
-    border-color: var(--my_blue);
+    border-color: var(--accent);
   }
   
   .sidebar ul {
@@ -39,24 +39,24 @@
     padding: 8px 16px;
     text-align: left;
     background-color: transparent;
-    border: 2px solid var(--almost_white);
+    border: 2px solid var(--text);
     border-radius: 5px;
     font-size: 16px;
     cursor: pointer;
-    color: var(--almost_white);
+    color: var(--text);
     transition: border-color 0.5s ease, color 0.5s ease;
     margin-bottom: 15px;
   }
 
   .sidebar li button:hover {
-    border-color: var(--my_blue);
-    color: var(--my_blue);
+    border-color: var(--accent);
+    color: var(--accent);
     border-width: 2px;
   }
   
   .sidebar li.active button {
-    border-color: var(--my_green);
-    color: var(--my_green);
+    border-color: var(--selected);
+    color: var(--selected);
     border-width: 2px;
   }
   
@@ -74,11 +74,11 @@
   }
   
   .sidebar-icon:hover {
-    color: var(--my_blue);
+    color: var(--accent);
   }
   
   .sidebar-icon:active {
-    color: var(--my_green);
+    color: var(--selected);
   }
 
   .sidebar::-webkit-scrollbar {
@@ -86,22 +86,43 @@
   }
   
   .sidebar::-webkit-scrollbar-track {
-    background-color: var(--light_gray);
+    background-color: var(--surface-2);
   }
   
   .sidebar::-webkit-scrollbar-thumb {
-    background-color: var(--scrollbar_thumb);
+    background-color: var(--scrollbar-thumb);
     border-radius: 4px;
   }
   
   .sidebar::-webkit-scrollbar-thumb:hover {
-    background-color: var(--scrollbar_thumb_hover);
+    background-color: var(--scrollbar-thumb-hover);
   }
 
   .sidebar-menu {
     display: flex;
-    margin-left: -10px;
+    flex-wrap: wrap;
+    margin-left: -8px;
     margin-top: 10px;
+  }
+
+  /* Narrower than other buttons, so the three list actions fit next to each other. */
+  .sidebar-menu button {
+    padding: 0 6px;
+    font-size: 13px;
+  }
+
+  .sidebar-menu .button-icon {
+    margin-right: 3px;
+  }
+
+  /* No frame until the pointer is over the button (the hover rule of the button sets its color). */
+  .sidebar-menu button:not(:hover) {
+    border-color: transparent;
+  }
+
+  /* An action that does not apply to the active list (deleting an "all" list) is hidden, not greyed out. */
+  .sidebar-menu button:disabled {
+    visibility: hidden;
   }
 
   @media (min-width: 601px) and (max-width: 1200px) {

@@ -21,7 +21,7 @@ const InitLoader = ({ loading }) => {
 
     return (
         <div className={`loader-container ${loading ? 'visible' : ''}`}>
-            <RingLoader color={COLORS.blue} loading={loading} size={130} />
+            <RingLoader color={COLORS.accent} loading={loading} size={130} />
             {/* Plain progress bar: @ramonak/react-progress-bar crashed the app under Vite (nested CommonJS default export). */}
             <div className="init-progress" role="progressbar" aria-label="Ładowanie" aria-valuemin={0} aria-valuemax={100}
                  aria-valuenow={Math.min(progress, 100)}>

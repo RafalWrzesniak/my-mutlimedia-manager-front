@@ -14,7 +14,7 @@ const ConfirmationDialog = ({ isOpen, onClose, dialogTitle, secondaryText, onUse
       <h2>{dialogTitle}</h2>
       {secondaryText}
       <div className="horizontal-container-right">
-        <RegularButton text='Potwierdź' onClick={onConfirm} extraStyle='small' />
+        <RegularButton text='Potwierdź' onClick={onConfirm} extraStyle='small' danger />
         <RegularButton text='Anuluj' onClick={onClose} extraStyle='small' />
       </div>
     </Modal>

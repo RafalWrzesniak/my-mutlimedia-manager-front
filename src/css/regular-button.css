@@ -6,16 +6,16 @@
     width: 115px;
     height: 38px;
     font-size: 14px;
-    color: var(--almost_white);
-    border: solid 2px var(--light_gray);
+    color: var(--text);
+    border: solid 2px var(--border);
     border-radius: 5px;
     cursor: pointer;
     transition: border-color 0.5s ease, color 0.5s ease;
   }
 
   .regular-button:hover:not(:disabled)  {
-    color: var(--my_blue);
-    border-color: var(--my_blue);
+    color: var(--accent);
+    border-color: var(--accent);
   }
 
   @media (max-width: 600px) {
@@ -25,8 +25,8 @@
     }
 
     .regular-button:hover:not(:disabled)  {
-      color: var(--almost_white);
-      border-color: var(--light_gray);
+      color: var(--text);
+      border-color: var(--border);
     }
   }
 
@@ -38,27 +38,27 @@
     width: 115px;
     height: 38px;
     font-size: 14px;
-    color: var(--almost_white);
-    border: solid 2px var(--light_gray);
+    color: var(--text);
+    border: solid 2px var(--border);
     border-radius: 5px;
     cursor: pointer;
     transition: border-color 0.5s ease, color 0.5s ease;
   }
 
   .regular-button-always-big:hover:not(:disabled)  {
-    color: var(--my_blue);
-    border-color: var(--my_blue);
+    color: var(--accent);
+    border-color: var(--accent);
   }
 
   .regular-button:disabled  {
-    color: var(--light_gray);
-    border-color: var(--light_gray);
+    color: var(--disabled);
+    border-color: var(--disabled-border);
     cursor: default;
   }
   
   .regular-button:active:not(:disabled) {
-    color: var(--my_green);
-    border-color: var(--my_green);
+    color: var(--selected);
+    border-color: var(--selected);
   }
   
   .regular-button-actived {
@@ -69,10 +69,10 @@
     display: flex;
     background: transparent;
     font-size: 14px;
-    color: var(--my_green);
+    color: var(--selected);
     border-width: 2px;
     border-radius: 5px;
-    border-color: var(--my_green);
+    border-color: var(--selected);
     cursor: pointer;
     margin-right: 10px;
     transition: border-color 0.5s ease, color 0.5s ease;
@@ -86,50 +86,51 @@
   }
 
   .regular-button-small {
-    padding: 4px 8px;
+    padding: 0 12px;
+    height: 38px;
     align-items: center;
     display: flex;
     background: transparent;
-    font-size: 12px;
-    color: var(--almost_white);
-    border: solid 2px var(--light_gray);
+    font-size: 14px;
+    color: var(--text);
+    border: solid 2px var(--border);
     border-radius: 5px;
     cursor: pointer;
     transition: border-color 0.5s ease, color 0.5s ease;
   }  
 
   .regular-button-small:hover:not(:disabled)  {
-    color: var(--my_blue);
-    border-color: var(--my_blue);
+    color: var(--accent);
+    border-color: var(--accent);
   }
 
   .regular-button-small:disabled  {
-    color: var(--light_gray);
-    border-color: var(--light_gray);
+    color: var(--disabled);
+    border-color: var(--disabled-border);
     cursor: default;
   }
   
   .regular-button-small:active:not(:disabled) {
-    color: var(--my_green);
-    border-color: var(--my_green);
+    color: var(--selected);
+    border-color: var(--selected);
   }
 
   .regular-button-icon-only {
     background: transparent;
     align-items: center;
     font-size: 12px;
-    color: var(--almost_white);
-    border: solid 0px var(--light_gray);
+    color: var(--text);
+    border: solid 0px var(--border);
     cursor: pointer;
     transition: color 0.5s ease;
   }
 
   .regular-button-icon-only:hover:not(:disabled)  {
-    color: var(--my_blue);
+    color: var(--accent);
   }
 
   .regular-button-icon-only:active:not(:disabled)  {
-    color: var(--my_green);
+    color: var(--selected);
   }
 
   .button-icon {
@@ -144,4 +145,20 @@
       margin-left: 2px;
     }
   }
-  
+
+  /* Variants come last, so they win over the sizes above. */
+  /* Destructive actions: red text on the usual grey frame; the frame turns red on hover, like other buttons turn blue. */
+  .button-danger:not(:disabled) {
+    color: var(--danger);
+    border-color: var(--border);
+  }
+
+  .button-danger:hover:not(:disabled) {
+    color: var(--danger);
+    border-color: var(--danger);
+  }
+
+  .button-danger:active:not(:disabled) {
+    color: var(--text-on-accent);
+    background-color: var(--danger);
+  }

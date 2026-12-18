@@ -2,8 +2,7 @@ import { AiOutlineAppstoreAdd, AiOutlineFileDone } from 'react-icons/ai';
 import { BsSortDown, BsSortUp } from 'react-icons/bs';
 import '../../css/toolbar.css';
 import RegularButton from '../basic/RegularButton';
-import Switch from "react-switch";
-import { COLORS } from "../../config/colors";
+import ToggleSwitch from '../basic/ToggleSwitch';
 import { mediaTypeOf } from '../../config/mediaTypes';
 
 const Toolbar = ({
@@ -52,10 +51,7 @@ const Toolbar = ({
           </select>
       </div>
 
-      <div className={'title-switch'}>
-        <Switch aria-label="Pokaż tytuły" onChange={onShowTitleChange} checked={showTitle} offColor={COLORS.lightGray} onColor={COLORS.green} height={15} width={35} offHandleColor={COLORS.almostWhite} onHandleColor={COLORS.almostWhite} />
-        Tytuły
-      </div>
+      <ToggleSwitch label='Tytuły' checked={showTitle} onChange={onShowTitleChange} />
 
     </div>
   );

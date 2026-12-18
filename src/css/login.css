@@ -4,7 +4,7 @@
     margin: auto;
     margin-top: 25vh;
     padding: 20px;
-    border: 2px solid var(--almost_white);
+    border: 2px solid var(--text);
     border-radius: 5px;
     text-align: center;
   }
@@ -18,22 +18,37 @@
     margin: 10px;
     padding: 5px;
     border-radius: 5px;
-    border: 1px solid #ccc;
+    border: 1px solid var(--border);
+    background-color: var(--surface-input);
+    color: var(--text);
+    outline: none;
+  }
+
+  .input:focus {
+    border-color: var(--accent);
+  }
+
+  .input::placeholder {
+    color: var(--text-muted);
   }
   
   .button {
     margin-top: 20px;
-    background-color: var(--login_blue);
-    color: white;
+    background-color: var(--accent);
+    color: var(--text-on-accent);
+    font-weight: bold;
     border: none;
     border-radius: 5px;
     padding: 10px;
     cursor: pointer;
   }
 
+  .button:hover {
+    filter: brightness(1.1);
+  }
+
   .button:active {
-    transition: opacity 0.5s ease;
-    background-color: var(--my_blue);
+    filter: brightness(0.9);
   }
   
   .toggleText {
@@ -41,17 +56,17 @@
   }
   
   .toggleLink {
-    color: var(--login_blue);
+    color: var(--accent);
     margin-left: 5px;
     cursor: pointer;
   }
   
   .messageClass {
     margin-top: 10px;
-    color: var(--almost_white);
+    color: var(--text);
   }
 
   .messageClassError {
     margin-top: 10px;
-    color: var(--error_color);
+    color: var(--danger);
   }

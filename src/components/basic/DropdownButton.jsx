@@ -29,7 +29,7 @@ const DropdownButton = ({ options, selectedOptions, placeholder, isMulti, onSele
           components.DropdownIndicator && (
             <components.DropdownIndicator {...props}>
               <svg width="8" height="5" viewBox="0 0 8 5" xmlns="http://www.w3.org/2000/svg">
-                <path d="M4 5L8 0.5L3.97336e-07 0.5L4 5Z" fill={"var(--almost_white)"} />
+                <path d="M4 5L8 0.5L3.97336e-07 0.5L4 5Z" fill={"var(--text)"} />
               </svg>
             </components.DropdownIndicator>
           )
@@ -39,7 +39,7 @@ const DropdownButton = ({ options, selectedOptions, placeholder, isMulti, onSele
     const customStyles = {
         control: (provided) => ({
         ...provided,
-        backgroundColor: 'var(--background_color)',
+        backgroundColor: 'var(--surface-1)',
         border: `2px solid transparent`,
         borderRadius: '5px',
         cursor: 'pointer',
@@ -53,32 +53,33 @@ const DropdownButton = ({ options, selectedOptions, placeholder, isMulti, onSele
         ...provided,
         border: '2px solid transparent',
         borderRadius: '5px',
-        backgroundColor: 'var(--light_gray)',
+        backgroundColor: 'var(--surface-2)',
         padding: '4px 1px 4px 4px'
         }),
         singleValue: (provided) => ({
             ...provided,
             fontSize: '14px',
-            color: 'var(--almost_white)',
+            color: 'var(--text)',
           }),
         multiValueLabel: (provided) => ({
         ...provided,
         fontSize: '14px',
-        color: 'var(--my_green)',
+        color: 'var(--selected)',
         }),
         option: (provided) => ({
         ...provided,
-        color: 'var(--almost_white)',
+        color: 'var(--text)',
         fontSize: '14px',
         padding: '4px 4px 4px 4px',
-        backgroundColor: 'var(--light_gray)',
+        backgroundColor: 'var(--surface-2)',
         '&:hover': {
-            backgroundColor: 'rgba(30, 144, 255)',
+            backgroundColor: 'var(--accent)',
+            color: 'var(--text-on-accent)',
         },
         }),
         multiValueRemove: (provided) => ({
         ...provided,
-        color: 'var(--almost_white)',
+        color: 'var(--text)',
         transition: 'background-color 0.5s ease, color 0.5s ease'
         }),  
         menu: (provided) => ({

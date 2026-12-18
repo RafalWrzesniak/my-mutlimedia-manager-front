@@ -7,32 +7,40 @@
 }
 
 .unstyled-button:focus-visible {
-  outline: 2px solid var(--my_blue);
+  outline: 2px solid var(--accent);
   outline-offset: 2px;
 }
 
 :root {
-  --background_color: #212121;
-  --my_blue: #69c5e9;
-  --my_green: #21d810;
-  --dark_blue: #212832;
-  --dark_blue2: rgba(27, 40, 56, 1);
-  --light_gray: #3b3b3b;
-  --some_gray: #595858;
-  --almost_white: #ebebeb;
-  --error_color: orangered;
-  --login_blue: #007bff;
+  /* Surfaces, from the page background up. */
+  --surface-page: #212832;
+  --surface-1: #212121; /* panels: top bar, list, details, dialogs */
+  --surface-2: #3b3b3b; /* sidebar, inactive tabs, chips */
+  --surface-input: #2b2b2b;
+
+  /* Text. Contrast on --surface-1: --text 14.5:1, --text-muted 6.4:1 (4.4:1 on --surface-2). */
+  --text: #ebebeb;
+  --text-muted: #a3a3a3;
+  --text-on-accent: #212121;
+
+  /* Lines and states. --border has 3.5:1 on --surface-1, enough for controls (WCAG 1.4.11). */
+  --border: #757575;
+  --disabled: #6e6e6e;
+  --disabled-border: #4a4a4a;
+  --accent: #69c5e9; /* hover, focus, links */
+  --selected: #21d810; /* the active list, tab or item */
+  --danger: #ff6b6b; /* errors and destructive actions, 5.8:1 on --surface-1 */
+
   --overlay: rgba(0, 0, 0, 0.8);
-  --disabled_text: rgb(155, 155, 155);
-  --scrollbar_thumb: #888;
-  --scrollbar_thumb_hover: #555;
+  --scrollbar-thumb: #888;
+  --scrollbar-thumb-hover: #555;
 }
 
 .top-menu {
   display: flex;
   position: fixed;
   justify-content: space-between;
-  background-color: var(--background_color);
+  background-color: var(--surface-1);
   top: 0;
   right: 0;
   height: 50px;
@@ -54,9 +62,14 @@
   gap: 10px;
 }
 
+.user-name {
+  display: flex;
+  align-items: center;
+}
+
 .icon-user-menu {
   margin-right: 5px;
-  color: var(--my_green)
+  color: var(--selected)
 }
 
 .logo-placement {
@@ -108,14 +121,22 @@
   margin-right: 10px;
 }
 
+/* Form controls do not inherit the page font by default; without this they fall back to the system font (Arial). */
+button,
+input,
+select,
+textarea {
+  font-family: inherit;
+}
+
 body {
   font-family: 'Roboto', serif;
-  background-color: var(--dark_blue);
-  color: var(--almost_white);
+  background-color: var(--surface-page);
+  color: var(--text);
 }
 
 .content-with-toolbar {
-  background-color: var(--background_color);
+  background-color: var(--surface-1);
   border-radius: 0 15px 15px 15px;
   padding: 10px 10px 10px 10px;
   flex: 1;
@@ -195,7 +216,7 @@ body {
   gap: 10px;
   width: max-content;
   align-items: center;
-  background-color: var(--background_color);
+  background-color: var(--surface-1);
 }
 
 .content {
@@ -226,10 +247,10 @@ body {
   position: relative;
   transition: border-color 0.5s ease, color 0.5s ease;
   background: transparent;
-  border: solid 2px var(--almost_white);
+  border: solid 2px var(--text);
   border-radius: 5px;
-  border-color: var(--light_gray);
-  color: var(--almost_white);
+  border-color: var(--border);
+  color: var(--text);
   height: 38px;
   width: 115px;
   padding: 5px;
@@ -240,14 +261,14 @@ body {
 
 @media (min-width: 600px) {
   .select-wrapper:hover:not(:disabled) {
-    border-color: var(--my_blue);
-    color: var(--my_blue);
+    border-color: var(--accent);
+    color: var(--accent);
   }
 }
 
 .select-wrapper:disabled  {
-  color: var(--light_gray);
-  border-color: var(--light_gray);
+  color: var(--disabled);
+  border-color: var(--disabled-border);
   cursor: default;
 }
 
@@ -256,16 +277,16 @@ body {
 }
 
 .content::-webkit-scrollbar-track {
-  background-color: var(--light_gray);
+  background-color: var(--surface-2);
 }
 
 .content::-webkit-scrollbar-thumb {
-  background-color: var(--scrollbar_thumb);
+  background-color: var(--scrollbar-thumb);
   border-radius: 4px;
 }
 
 .content::-webkit-scrollbar-thumb:hover {
-  background-color: var(--scrollbar_thumb_hover);
+  background-color: var(--scrollbar-thumb-hover);
 }
 
 @media (max-width: 600px) {

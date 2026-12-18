@@ -22,7 +22,7 @@
     display: flex;
     align-items: flex-end;
     transition: color 0.5s ease;
-    background-color: var(--light_gray);
+    background-color: var(--surface-2);
     border-radius: 10px 10px 0px 0px;
     font-size: 16px;
   }
@@ -36,13 +36,13 @@
   
   .tab.active {
     font-weight: bold;
-    color: var(--my_green);
-    background-color: var(--background_color);
+    color: var(--selected);
+    background-color: var(--surface-1);
   }
   
   .tab:hover:not(.active) {
     border-width: 2px;
-    color: var(--my_blue);
+    color: var(--accent);
   }
   
   .tab-icon {

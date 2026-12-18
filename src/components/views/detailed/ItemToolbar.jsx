@@ -95,7 +95,7 @@ const ItemToolbar = ({ lists, item, addItemToListId, removeItemFromListId, updat
         </button>
       </div>
       <div className='horizontal-container'>
-          {(!showingFinishButton && item.finishedOn) && (<RegularButton onClick={showFinishingButton} text={formatDate(item.finishedOn)} extraStyle='always-big' icon={<IoCheckmarkDoneSharp style={ {color: 'var(--my_green)'} }/>} />)}
+          {(!showingFinishButton && item.finishedOn) && (<RegularButton onClick={showFinishingButton} text={formatDate(item.finishedOn)} extraStyle='always-big' icon={<IoCheckmarkDoneSharp style={ {color: 'var(--selected)'} }/>} />)}
           {(!showingFinishButton && !item.finishedOn) && (<RegularButton onClick={showFinishingButton} text='Ukończ' extraStyle='always-big' icon={<MdDone/>} />)}
           {(!showingFinishButton && item.playedHours) && (<button type='button' onClick={showFinishingButton} className='finish-hours unstyled-button' aria-label={`Czas gry: ${item.playedHours} godzin`}>{`${item.playedHours}h`}</button>)}  
 
