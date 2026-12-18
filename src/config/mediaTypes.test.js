@@ -1,5 +1,4 @@
-import { MEDIA_TYPES, mediaTypeByApi, mediaTypeOf, mediaTypeOfItem } from './mediaTypes';
-import { book, game, movie } from '../test/fixtures';
+import { MEDIA_TYPES, mediaTypeByApi, mediaTypeOf } from './mediaTypes';
 
 describe('mediaTypes', () => {
   it('lists the tabs in order', () => {
@@ -10,18 +9,6 @@ describe('mediaTypes', () => {
     expect(mediaTypeOf('MOVIE_LIST').api).toBe('movie');
     expect(mediaTypeByApi('game').listType).toBe('GAME_LIST');
     expect(mediaTypeOf('OTHER')).toBeUndefined();
-  });
-
-  it.each([
-    ['book', book(1), 'BOOK_LIST'],
-    ['movie', movie(1), 'MOVIE_LIST'],
-    ['game', game(1), 'GAME_LIST'],
-  ])('recognizes a %s', (_, item, listType) => {
-    expect(mediaTypeOfItem(item).listType).toBe(listType);
-  });
-
-  it('does not recognize an unknown item', () => {
-    expect(mediaTypeOfItem({ id: 'other' })).toBeUndefined();
   });
 
   it.each(MEDIA_TYPES.map((type) => [type.label, type]))('%s: is complete', (_, type) => {

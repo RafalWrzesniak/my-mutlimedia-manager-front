@@ -1,6 +1,6 @@
 import '../../../css/detailed-window.css';
-import { mediaTypeOfItem } from '../../../config/mediaTypes';
-import { displayTitle, formatDate, formatTime, listToString } from '../../utils/Utils';
+import { mediaTypeOf } from '../../../config/mediaTypes';
+import { formatDate, formatTime, listToString } from '../../utils/Utils';
 import DetailedField from './DetailedField';
 import ItemToolbar from './ItemToolbar';
 
@@ -18,7 +18,7 @@ const DetailedWindow = ({
   removeItemFromListId,
   closeDetails,
 }) => {
-  const mediaType = mediaTypeOfItem(item);
+  const mediaType = mediaTypeOf(item.type);
   if (!mediaType) {
     return null;
   }
@@ -38,7 +38,7 @@ const DetailedWindow = ({
       <img className="image" src={item.webImageUrl} alt={mediaType.imageAlt} />
       <div className="title">
         <a href={item[mediaType.urlKey]} target="_blank" rel="noopener noreferrer">
-          {displayTitle(item)}
+          {item.displayTitle}
         </a>
       </div>
       <div className="detailed-fields">

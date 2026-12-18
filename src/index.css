@@ -124,21 +124,16 @@ body {
 .container {
   display: flex;
   gap: 40px;
-  margin-top: calc(50px + 5vh);
+  margin-top: calc(50px + 3vh);
   margin-left: 5vw;
   margin-right: 5vw;
-  max-height: 85vh;
-  height: 85vh;
+  height: calc(95vh - 80px);
 }
 
 @media (max-width: 2000px) {
   .container {
-    margin-top: calc(50px + 3vh);
-    max-height: 75vh;
     margin-left: 1vw;
     margin-right: 1vw;
-    max-height: 97vh;
-    height: 88vh;
   }
 }
 
@@ -185,6 +180,8 @@ body {
   display: flex;
   flex-wrap: wrap;
   justify-content: flex-start;
+  align-content: flex-start;
+  align-items: flex-start;
   padding: 10px 10px 0 10px;
   gap: 1vw;
   position: relative;

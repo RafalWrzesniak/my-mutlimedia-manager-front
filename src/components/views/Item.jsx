@@ -1,7 +1,8 @@
 import { IoCheckmarkDoneSharp } from 'react-icons/io5';
 import { AiOutlineFieldTime } from 'react-icons/ai';
 import '../../css/item.css';
-import { displayTitle, formatDate, getFinishedOn } from '../utils/Utils';
+import { formatDate } from '../utils/Utils';
+import { mediaTypeOf } from '../../config/mediaTypes';
 
 const Item = ({ product, isActive, onItemClick, showTitle }) => {
 
@@ -9,7 +10,11 @@ const Item = ({ product, isActive, onItemClick, showTitle }) => {
     onItemClick();
   };
 
-  const finishedOn = getFinishedOn(product);
+  const infos = [
+    product.finishedOn && { icon: <IoCheckmarkDoneSharp />, text: formatDate(product.finishedOn) },
+    product.playedHours && { icon: <AiOutlineFieldTime />, text: `${product.playedHours} godzin` },
+  ].filter(Boolean);
+  const placeholders = Math.max(0, (mediaTypeOf(product.type)?.infoRows ?? 0) - infos.length);
 
   return (
     <div className='wholeItem'>
@@ -21,27 +26,25 @@ const Item = ({ product, isActive, onItemClick, showTitle }) => {
             )}
             <div className={`item-overlay${showTitle ? '-static' : ''}`}>
               <span className={"item-title"}>
-                {displayTitle(product)}
+                {product.displayTitle}
               </span>
             </div>
           </div>
         </button>
-        {finishedOn && (
-          <div className="item-info">
-            <div className="item-finished-icon">
-              <IoCheckmarkDoneSharp />
+        <div className="item-infos">
+          {infos.map(({ icon, text }) => (
+            <div className="item-info" key={text}>
+              <div className="item-finished-icon">{icon}</div>
+              <label className="item-finished-on">{text}</label>
             </div>
-            <label className="item-finished-on">{formatDate(finishedOn)}</label>
-          </div>
-        )}
-        {product.playedHours && (
-          <div className="item-info">
-            <div className="item-finished-icon">
-              <AiOutlineFieldTime />
+          ))}
+          {Array.from({ length: placeholders }, (_, i) => (
+            <div className="item-info item-info-placeholder" key={`placeholder-${i}`} aria-hidden="true">
+              <div className="item-finished-icon"><AiOutlineFieldTime /></div>
+              <span className="item-finished-on">&nbsp;</span>
             </div>
-            <label className="item-finished-on">{product.playedHours} godzin</label>
-          </div>
-        )}
+          ))}
+        </div>
       </div>
     </div>
 

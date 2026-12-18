@@ -1,6 +1,7 @@
 import { render, screen } from '@testing-library/react';
 import DetailedWindow from './DetailedWindow';
-import { book, game, movie } from '../../../test/fixtures';
+import { book as serverBook, game as serverGame, movie as serverMovie } from '../../../test/fixtures';
+import { normalizeItem } from '../../../state/normalize';
 import { TaskStatusProvider } from '../../../state/TaskStatusContext';
 
 function renderDetails(item) {
@@ -16,6 +17,10 @@ function renderDetails(item) {
     { wrapper: TaskStatusProvider },
   );
 }
+
+const book = (n, extra) => normalizeItem(serverBook(n, extra), 'BOOK_LIST');
+const movie = (n, extra) => normalizeItem(serverMovie(n, extra), 'MOVIE_LIST');
+const game = (n, extra) => normalizeItem(serverGame(n, extra), 'GAME_LIST');
 
 // Each value is rendered right before its label (see DetailedField).
 function field(label) {
@@ -47,6 +52,7 @@ describe('DetailedWindow', () => {
   it('hides the optional book rows', () => {
     renderDetails(book(1));
 
+    expect(field('Autor')).toBe('Author 1');
     expect(screen.queryByText('Seria')).not.toBeInTheDocument();
     expect(screen.queryByText('Przeczytano')).not.toBeInTheDocument();
   });

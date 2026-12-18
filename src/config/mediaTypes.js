@@ -2,7 +2,6 @@ import { PiBooksDuotone } from 'react-icons/pi';
 import { BiCameraMovie } from 'react-icons/bi';
 import { IoGameControllerOutline } from 'react-icons/io5';
 
-
 const BOOK = {
   listType: 'BOOK_LIST',
   api: 'book',
@@ -12,6 +11,7 @@ const BOOK = {
   allListKey: 'allBooksList',
   urlKey: 'lubimyCzytacUrl',
   finishedKey: 'readOn',
+  infoRows: 1,
   tracksPlayedHours: false,
   names: { adding: 'książkę', failed: 'książki' },
   urlPlaceholder: 'https://lubimyczytac.pl/ksiazka/...',
@@ -58,10 +58,9 @@ const BOOK = {
       value: (book) => `${book.series.name} (tom ${book.series.position})`,
       when: (book) => !!book.series,
     },
-    { label: 'Przeczytano', value: (book) => book.readOn, format: 'date', when: (book) => !!book.readOn },
+    { label: 'Przeczytano', value: (book) => book.finishedOn, format: 'date', when: (book) => !!book.finishedOn },
   ],
   descriptionKey: 'description',
-  matches: (item) => item.id.includes('lubimyczytac') || item.lubimyCzytacUrl || item.numberOfPages,
 };
 
 const MOVIE = {
@@ -73,6 +72,7 @@ const MOVIE = {
   allListKey: 'allMoviesList',
   urlKey: 'filmwebUrl',
   finishedKey: 'watchedOn',
+  infoRows: 1,
   tracksPlayedHours: false,
   names: { adding: 'film', failed: 'filmu' },
   urlPlaceholder: 'https://www.filmweb.pl/film/...',
@@ -112,7 +112,6 @@ const MOVIE = {
     { label: 'Produkcja', value: (movie) => movie.countryList, format: 'list' },
   ],
   descriptionKey: 'plotLocal',
-  matches: (item) => item.id.includes('filmweb') || item.filmwebUrl || item.plotLocal,
 };
 
 const GAME = {
@@ -124,6 +123,7 @@ const GAME = {
   allListKey: 'allGamesList',
   urlKey: 'gryOnlineUrl',
   finishedKey: 'finishedOn',
+  infoRows: 2,
   tracksPlayedHours: true,
   names: { adding: 'grę', failed: 'gry' },
   urlPlaceholder: 'https://www.gry-online.pl/gry/...',
@@ -172,12 +172,9 @@ const GAME = {
     { label: 'Gatunek', value: (game) => game.genreList, format: 'list' },
   ],
   descriptionKey: 'description',
-  matches: (item) => item.id.includes('gry-online') || item.gryOnlineUrl || item.studio,
 };
 
 export const MEDIA_TYPES = [BOOK, MOVIE, GAME];
-
-const DETECTION_ORDER = [BOOK, MOVIE, GAME];
 
 export function mediaTypeOf(listType) {
   return MEDIA_TYPES.find((type) => type.listType === listType);
@@ -185,10 +182,6 @@ export function mediaTypeOf(listType) {
 
 export function mediaTypeByApi(api) {
   return MEDIA_TYPES.find((type) => type.api === api);
-}
-
-export function mediaTypeOfItem(item) {
-  return DETECTION_ORDER.find((type) => type.matches(item));
 }
 
 function seasonsWord(count) {

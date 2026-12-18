@@ -8,7 +8,7 @@ import TabMenu from './components/views/TabMenu';
 import Content from './components/views/Content';
 import Paginator from './components/views/Paginator';
 import { getUserListInfo } from './components/api/MultimediaManagerApi';
-import { tabToApi, displayTitle, isDesktop } from './components/utils/Utils';
+import { tabToApi, isDesktop } from './components/utils/Utils';
 import InitLoader from './components/utils/InitLoader';
 import TaskServiceDisplay from './components/utils/TaskServiceDisplay';
 import { useTaskActions, useTaskStatus } from './state/TaskStatusContext';
@@ -16,7 +16,6 @@ import SynchronizationService from './components/utils/SynchronizationService';
 import AddItemDialog from './components/views/dialog/AddItemDialog';
 import ReactModal from 'react-modal';
 import DetailedWindow from './components/views/detailed/DetailedWindow';
-import { mediaTypeOfItem } from './config/mediaTypes';
 import Login from './components/credentials/Login';
 import { CgProfile } from 'react-icons/cg';
 import { AiOutlineMenu } from "react-icons/ai";
@@ -117,7 +116,7 @@ const App = () => {
   const addItemToList = (item, listId) => {
     const list = findListById(listId);
     userLists.addItem(listId, item);
-    taskService.setTask('Dodałeś "' + displayTitle(item) + '" do listy "' + list.name + '"');
+    taskService.setTask('Dodałeś "' + item.displayTitle + '" do listy "' + list.name + '"');
   }
 
   const updateItemInLists = (item) => {
@@ -132,7 +131,7 @@ const App = () => {
   const removeItemFromList = (item, listId) => {
     const list = findListById(listId);
     userLists.removeItem(listId, item.id);
-    taskService.setTask('Usunąłeś "' + displayTitle(item) + '" z listy "' + list.name + '"');
+    taskService.setTask('Usunąłeś "' + item.displayTitle + '" z listy "' + list.name + '"');
   }
 
   const addNewList = (list) => {
@@ -226,7 +225,7 @@ const App = () => {
             <Paginator totalPages={view.totalPages} currentPage={view.page} onPageChange={view.setPage} />
           </div>
         </div>
-        {(activeItem && mediaTypeOfItem(activeItem)?.listType === activeTab) && (<DetailedWindow item={activeItem} tabLists={tabLists} updateItem={updateItemInLists} addItemToListId={addItemToList} removeItemFromListId={removeItemFromList} closeDetails={() => setActiveItem(undefined)} />)}
+        {(activeItem?.type === activeTab) && (<DetailedWindow item={activeItem} tabLists={tabLists} updateItem={updateItemInLists} addItemToListId={addItemToList} removeItemFromListId={removeItemFromList} closeDetails={() => setActiveItem(undefined)} />)}
       </div>
       )}
     </div>

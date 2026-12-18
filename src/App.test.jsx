@@ -349,6 +349,8 @@ describe('App', () => {
           finishDate: todayIsoDateForTest(),
         });
         await vi.waitFor(() => expect(syncedLists()[0].bookWithUserDetailsDtos[0].readOn).toBe(todayIsoDateForTest()));
+        expect(syncedLists()[0].bookWithUserDetailsDtos[0]).toEqual({ ...book(1), readOn: todayIsoDateForTest() });
+        expect(screen.getByRole('button', { name: new RegExp(todayIsoDateForTest().split('-').reverse().join('.')) })).toBeInTheDocument();
       });
 
       it('does not mark an item as finished when the server fails', async () => {

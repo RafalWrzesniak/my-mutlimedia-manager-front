@@ -1,8 +1,8 @@
 import '../../../css/item-toolbar.css';
 import { useState, useEffect } from 'react';
 import { addItemToList, finishItem, removeItemFromList, saveVariant } from '../../api/MultimediaManagerApi';
-import { mediaTypeOfItem } from '../../../config/mediaTypes';
-import { formatDate, todayIsoDate, getFinishedOn, tabToApi } from '../../utils/Utils';
+import { mediaTypeOf } from '../../../config/mediaTypes';
+import { formatDate, todayIsoDate, tabToApi } from '../../utils/Utils';
 import RegularButton from '../../basic/RegularButton';
 import { MdDone } from 'react-icons/md';
 import DropdownButton from '../../basic/DropdownButton';
@@ -14,7 +14,7 @@ import { IoIosCloseCircleOutline } from "react-icons/io";
 const ItemToolbar = ({ lists, item, addItemToListId, removeItemFromListId, updateItem, closeDetails }) => {
   const taskService = useTaskActions();
   
-  const mediaType = mediaTypeOfItem(item);
+  const mediaType = mediaTypeOf(item.type);
   const variant = mediaType?.variant;
 
   const [initDropdownLists, setInitDropdownLists] = useState([]);
@@ -41,7 +41,7 @@ const ItemToolbar = ({ lists, item, addItemToListId, removeItemFromListId, updat
   useEffect(() => {
     setRenderDropDownButton(false);
     setShowingFinishButton(false);
-    setFinishedOnDate(getFinishedOn(item) ? getFinishedOn(item) : todayIsoDate())
+    setFinishedOnDate(item.finishedOn || todayIsoDate())
     setTimeSpent(item.playedHours ? item.playedHours : '')
     setListsThatContainsItem();
     setSelectedVariant((variant && item[variant.itemField]) || '')
@@ -72,7 +72,7 @@ const ItemToolbar = ({ lists, item, addItemToListId, removeItemFromListId, updat
   }  
   
   const acceptFinishedOn = async () => {
-    if(finishedOnDate !== getFinishedOn(item) || timeSpent !== item.playedHours) {
+    if(finishedOnDate !== item.finishedOn || timeSpent !== item.playedHours) {
       try {
         await finishItem(item.id, finishedOnDate, timeSpent, mediaType.api);
       } catch (error) {
@@ -80,7 +80,7 @@ const ItemToolbar = ({ lists, item, addItemToListId, removeItemFromListId, updat
         setShowingFinishButton(false);
         return;
       }
-      const finishedItem = { ...item, finishedOn: finishedOnDate, [mediaType.finishedKey]: finishedOnDate };
+      const finishedItem = { ...item, finishedOn: finishedOnDate };
       if(timeSpent && timeSpent !== item.playedHours) {
         finishedItem.playedHours = timeSpent;
       }
@@ -90,7 +90,7 @@ const ItemToolbar = ({ lists, item, addItemToListId, removeItemFromListId, updat
   }
 
   const setListsThatContainsItem = () => {
-    let foundLists = lists.filter(list => list.allItems.map(listItem => listItem.id).includes(item.id))
+    let foundLists = lists.filter(list => list.items.some(listItem => listItem.id === item.id))
     let mappedLists = foundLists.map((list) => ({ value: list.id, label: list.name, listType: list.listType }));
     setInitDropdownLists(mappedLists);
     setRenderDropDownButton(true);
@@ -112,8 +112,8 @@ const ItemToolbar = ({ lists, item, addItemToListId, removeItemFromListId, updat
         <IoIosCloseCircleOutline className='close-detailed' onClick={closeDetails}/>
       </div>
       <div className='horizontal-container'>
-          {(!showingFinishButton && getFinishedOn(item)) && (<RegularButton onClick={showFinishingButton} text={formatDate(getFinishedOn(item))} extraStyle='always-big' icon={<IoCheckmarkDoneSharp style={ {color: 'var(--my_green)'} }/>} />)}
-          {(!showingFinishButton && !getFinishedOn(item)) && (<RegularButton onClick={showFinishingButton} text='Ukończ' extraStyle='always-big' icon={<MdDone/>} />)}
+          {(!showingFinishButton && item.finishedOn) && (<RegularButton onClick={showFinishingButton} text={formatDate(item.finishedOn)} extraStyle='always-big' icon={<IoCheckmarkDoneSharp style={ {color: 'var(--my_green)'} }/>} />)}
+          {(!showingFinishButton && !item.finishedOn) && (<RegularButton onClick={showFinishingButton} text='Ukończ' extraStyle='always-big' icon={<MdDone/>} />)}
           {(!showingFinishButton && item.playedHours) && (<div onClick={showFinishingButton} className='finish-hours'>{`${item.playedHours}h`}</div>)}  
 
           {(showingFinishButton) && (

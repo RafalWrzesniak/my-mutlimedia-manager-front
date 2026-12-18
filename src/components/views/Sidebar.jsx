@@ -56,7 +56,7 @@ const Sidebar = ({ lists, activeList, onListChange, activeApi, addNewList, renam
               key={list.id}
               className={list.id === activeList ? 'active' : ''}
               onClick={(event) => handleListChange(event, list)}>
-              <button>{`${list.name}${list.items ? ' (' + list.items + ')' : ''}`}</button>
+              <button>{`${list.name}${list.items.length ? ' (' + list.items.length + ')' : ''}`}</button>
             </li>
           ))}
         </ul>
@@ -66,7 +66,7 @@ const Sidebar = ({ lists, activeList, onListChange, activeApi, addNewList, renam
         <AddListDialog isOpen={isAddListDialogOpen} onClose={() => setIsAddListDialogOpen(false)} activeApi={activeApi} addNewList={addNewList} />
         <RegularButton text='Edytuj' icon={<MdDriveFileRenameOutline/>} onClick={() => setIsRenameListDialogOpen(true)} extraStyle='small' disabled={waitingForSync} />
         <RenameListDialog isOpen={isRenameListDialogOpen} onClose={() => setIsRenameListDialogOpen(false)} activeApi={activeApi} activeList={activeList} renameList={renameList} position={bottomRightOfActiveList} currentName={getCurrentList() && getCurrentList().name} />
-        <RegularButton text='Usuń' icon={<MdPlaylistRemove/>} onClick={() => setIsDeleteListDialogOpen(true)} extraStyle='small' disabled={waitingForSync || (getCurrentList() && getCurrentList().allContentList === true)} />
+        <RegularButton text='Usuń' icon={<MdPlaylistRemove/>} onClick={() => setIsDeleteListDialogOpen(true)} extraStyle='small' disabled={waitingForSync || (getCurrentList() && getCurrentList().isAllList)} />
         <ConfirmationDialog isOpen={isDeleteListDialogOpen} onClose={() => setIsDeleteListDialogOpen(false)} onUserConfirm={removeList} secondaryText="Czy na pewno chcesz ją usunąć? Tego nie da się cofnąć!" dialogTitle={`Lista: ${getCurrentList() && getCurrentList().name}`} position={bottomRightOfActiveList} />
       </div>
     </div>

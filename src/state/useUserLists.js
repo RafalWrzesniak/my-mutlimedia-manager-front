@@ -1,6 +1,7 @@
 import { useEffect, useReducer, useRef } from 'react';
 import { mediaTypeOf } from '../config/mediaTypes';
 import SynchronizationService from '../components/utils/SynchronizationService';
+import { toServerItem } from './normalize';
 
 const itemsKeyOf = (list) => mediaTypeOf(list.listType).itemsKey;
 const itemsOf = (list) => list[itemsKeyOf(list)] ?? [];
@@ -70,11 +71,11 @@ export function useUserLists() {
     createList: (list) => change({ type: 'listCreated', list }, [list.id]),
     renameList: (listId, name) => change({ type: 'listRenamed', listId, name }, [listId]),
     removeList: (listId) => change({ type: 'listRemoved', listId }, [listId]),
-    addItem: (listId, item) => change({ type: 'itemAdded', listId, item }, [listId]),
+    addItem: (listId, item) => change({ type: 'itemAdded', listId, item: toServerItem(item) }, [listId]),
     removeItem: (listId, itemId) => change({ type: 'itemRemoved', listId, itemId }, [listId]),
     updateItem: (item) =>
       change(
-        { type: 'itemUpdated', item },
+        { type: 'itemUpdated', item: toServerItem(item) },
         listsContainingItem(lists, item.id).map((list) => list.id),
       ),
   };

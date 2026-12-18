@@ -1,7 +1,7 @@
 import { useEffect, useEffectEvent, useMemo, useState } from 'react';
 import { getListById } from '../components/api/MultimediaManagerApi';
 import { mediaTypeOf } from '../config/mediaTypes';
-import { getFinishedOn, getListsForTab, isAllContentList } from '../components/utils/Utils';
+import { listsOfTab, normalizeItems } from './normalize';
 
 export const PAGE_SIZE = 30;
 export const SEARCH_DELAY_MS = 300;
@@ -15,10 +15,10 @@ const searchParam = (field) => (field === 'titleOrg' ? 'title' : field);
 
 function recentlyFinished(tabLists) {
   return tabLists
-    .filter(isAllContentList)
-    .flatMap((list) => list.allItems)
-    .filter(getFinishedOn)
-    .sort((a, b) => new Date(getFinishedOn(b)) - new Date(getFinishedOn(a)))
+    .filter((list) => list.isAllList)
+    .flatMap((list) => list.items)
+    .filter((item) => item.finishedOn)
+    .sort((a, b) => new Date(b.finishedOn) - new Date(a.finishedOn))
     .slice(0, PAGE_SIZE);
 }
 
@@ -32,10 +32,10 @@ export function useListView(lists, { onLoading, onLoaded, onError }) {
   const [recentlyDone, setRecentlyDone] = useState(false);
   const [serverResult, setServerResult] = useState();
 
-  const tabLists = useMemo(() => getListsForTab(lists, activeTab), [lists, activeTab]);
+  const tabLists = useMemo(() => listsOfTab(lists, activeTab), [lists, activeTab]);
   const activeList = tabLists.find((list) => list.id === chosenListId) ?? tabLists[0];
   const listId = activeList?.id;
-  const listItems = activeList?.allItems;
+  const listItems = activeList?.items;
 
   const searching = appliedSearch.text.length >= MIN_SEARCH_LENGTH;
   const searchField = searching ? searchParam(appliedSearch.field) : undefined;
@@ -88,7 +88,7 @@ export function useListView(lists, { onLoading, onLoaded, onError }) {
       .then((data) => {
         finishLoading({
           listId,
-          items: data[mediaTypeOf(activeTab).itemsKey] ?? [],
+          items: normalizeItems(data[mediaTypeOf(activeTab).itemsKey], activeTab),
           totalPages: pagesFor(data.productsNumber),
         });
       })

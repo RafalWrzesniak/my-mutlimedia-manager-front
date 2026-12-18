@@ -3,8 +3,8 @@ import Modal from 'react-modal';
 import '../../../css/add-item-dialog.css';
 import { createItemFromUrl } from '../../api/MultimediaManagerApi';
 import RegularButton from '../../basic/RegularButton';
-import { mediaTypeByApi, mediaTypeOfItem } from '../../../config/mediaTypes';
-import { displayTitle } from '../../utils/Utils';
+import { mediaTypeByApi } from '../../../config/mediaTypes';
+import { normalizeItem } from '../../../state/normalize';
 import { useTaskActions } from '../../../state/TaskStatusContext';
 
 const AddItemDialog = ({ isOpen, onClose, lists, activeApi, addItemToListId }) => {
@@ -29,16 +29,14 @@ const AddItemDialog = ({ isOpen, onClose, lists, activeApi, addItemToListId }) =
     setPlatformOrVersion(event.target.value);
   };
 
-  const findAllContentList = (listType) => lists.find(list => list.listType === listType && list.allContentList);
 
   const addItemToLists = (item) => {
     if(selectedList) {
       addItemToListId(item, selectedList)
     }
-    const itemType = mediaTypeOfItem(item);
-    const allContentList = itemType && findAllContentList(itemType.listType);
-    if(allContentList) {
-      addItemToListId(item, allContentList.id)
+    const allList = lists.find(list => list.listType === item.type && list.isAllList);
+    if(allList) {
+      addItemToListId(item, allList.id)
     }
   };
 
@@ -52,7 +50,7 @@ const AddItemDialog = ({ isOpen, onClose, lists, activeApi, addItemToListId }) =
       taskService.setTask(`Dodaję ${names.adding} z linku: ${inputUrl}`, true);
       const chosenVariant = platformOrVersion;
       createItemFromUrl(activeApi, inputUrl, selectedList, chosenVariant)
-        .then(item => onSuccessAddItem(variant && chosenVariant ? { ...item, [variant.itemField]: chosenVariant } : item))
+        .then(item => onSuccessAddItem(normalizeItem(variant && chosenVariant ? { ...item, [variant.itemField]: chosenVariant } : item, mediaType.listType)))
         .catch(error => taskService.setError(error, `Nie udało utworzyć się ${names.failed} z podanego linku :(`));
     }
     setInputUrl('');
@@ -62,7 +60,7 @@ const AddItemDialog = ({ isOpen, onClose, lists, activeApi, addItemToListId }) =
 
   const onSuccessAddItem = (item) => {
     addItemToLists(item);
-    taskService.setTask(`"${displayTitle(item)}" dodane do aplikacji`);
+    taskService.setTask(`"${item.displayTitle}" dodane do aplikacji`);
   }
 
   return (
@@ -84,7 +82,7 @@ const AddItemDialog = ({ isOpen, onClose, lists, activeApi, addItemToListId }) =
                 <option 
                   key={list.id} 
                   value={list.id} 
-                  disabled={list.allContentList}
+                  disabled={list.isAllList}
                   className="select-option">
                   {list.name}
                 </option>
