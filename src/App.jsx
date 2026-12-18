@@ -1,5 +1,6 @@
-import { useState, useEffect, useRef } from 'react';
+import { useState, useEffect, useMemo, useRef } from 'react';
 import { useAuth } from './auth/useAuth';
+import { useUserLists } from './state/useUserLists';
 import Toolbar from './components/views/Toolbar';
 import Sidebar from './components/views/Sidebar';
 import TabMenu from './components/views/TabMenu';
@@ -40,8 +41,6 @@ const App = () => {
   const toolbarRef = useRef(null);  
   const [activeTab, setActiveTab] = useState('BOOK_LIST');
   const [activeList, setActiveList] = useState();
-  const [allUserLists, setAllUserLists] = useState([]);
-  const [tabLists, setTabLists] = useState([]);
   const [displayedItems, setDisplayedItemsFunc] = useState([]);
   const [activeItem, setActiveItem] = useState();
   const [rememberedList, setRememberedList] = useState();
@@ -58,7 +57,16 @@ const App = () => {
   const [currentListName, setCurrentListName] = useState('');
 
   const taskService = TaskService();
-  const synchronizationService = SynchronizationService(allUserLists);
+  const synchronizationService = SynchronizationService();
+  const userLists = useUserLists();
+  const tabLists = useMemo(() => getListsForTab(userLists.lists, activeTab), [userLists.lists, activeTab]);
+
+  const activeTabRef = useRef(activeTab);
+  const activeListRef = useRef(activeList);
+  useEffect(() => {
+    activeTabRef.current = activeTab;
+    activeListRef.current = activeList;
+  }, [activeTab, activeList]);
 
   const { isLoggedIn, username, logIn, register } = useAuth({
     taskService,
@@ -152,9 +160,7 @@ const App = () => {
   useEffect(() => {
     if(username) {
       setSearchInputData({})
-      let updatedLists = getListsForTab(allUserLists, activeTab)
-      setTabLists(updatedLists);
-      let currentList = updatedLists.length > 0 ? updatedLists[0] : null;
+      let currentList = tabLists.length > 0 ? tabLists[0] : null;
       setActiveItem(undefined);
       if(currentList) {
         setCurrentListName(currentList.name)
@@ -170,9 +176,9 @@ const App = () => {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [activeTab])
 
-  const handleListChange = async (listId) => {
+  const handleListChange = async (listId, listsToChooseFrom = tabLists) => {
     if(!listId) return;
-    let newList = tabLists.filter(listFromTab => listFromTab.id === listId)[0];
+    let newList = listsToChooseFrom.find(listFromTab => listFromTab.id === listId);
     setActiveList(newList.id);
     setDisplayedItemsWithPage(newList.allItems, 0)
     setCurrentPage(0);
@@ -305,36 +311,28 @@ const App = () => {
       if(savedShowTitle) {
         setShowTitle(savedShowTitle === 'true');
       }
-      setAllUserLists(userListsData);
-      setActiveTab(activeTab => {
-        let updatedLists = getListsForTab(userListsData, activeTab);
-        setTabLists(updatedLists);
-        return activeTab;
-      })
-      setActiveList(currentList => {
-        let updatedLists = getListsForTab(userListsData, activeTab);
-        let listToBeActive;
-        if(!currentList) {
-          listToBeActive = updatedLists.length > 0 ? updatedLists[0] : -1;
-        } else {
-          listToBeActive = currentList;
-        }
-        let listObject = userListsData.filter(list => list.id === (listToBeActive.id ? listToBeActive.id : listToBeActive))[0]
+      userLists.loadLists(userListsData);
+      const currentListId = activeListRef.current;
+      if(currentListId !== -1) {
+        const listsForTab = getListsForTab(userListsData, activeTabRef.current);
+        const listObject = currentListId
+          ? userListsData.find(list => list.id === currentListId)
+          : listsForTab[0] && userListsData.find(list => list.id === listsForTab[0].id);
         if(listObject) {
+          setActiveList(listObject.id);
           setCurrentListName(listObject.name)
           setDisplayedItems(getAllListItems(listObject));
           setTotalPages(Math.ceil(getAllListItems(listObject).length / PAGE_SIZE));
-          return listObject.id;
+        } else {
+          setActiveList(-1);
         }
-        return -1
-        }
-      )
+      }
       setInitLoading(false);
       taskService.clearTask();
       if(!toolbarRef.current) {
         await new Promise(r => setTimeout(r, 200));
       }
-      toolbarRef.current.restartSorting(activeTab);
+      toolbarRef.current.restartSorting(activeTabRef.current);
       toolbarRef.current.clearSearchInput();
     } catch (error) {
       console.log(error)
@@ -343,80 +341,53 @@ const App = () => {
     }
   }
 
+  const itemsOfTabList = (listId) => findListById(listId)?.allItems ?? [];
+
   const addItemToList = (item, listId) => {
-    let list = findListById(listId);
-    list.allItems.push(item);
+    const list = findListById(listId);
+    userLists.addItem(listId, item);
     if(listId === activeList) {
-      setDisplayedItems(list.allItems);
+      setDisplayedItems([...itemsOfTabList(listId), item]);
     }
-    let updatedLists = getListsForTab(allUserLists, activeTab);
-    setTabLists(updatedLists);
-    let task = 'Dodałeś "' + displayTitle(item) + '" do listy "' + list.name + '"'
-    taskService.setTask(task);
-    synchronizationService.storeAndSendSyncInfo([listId], allUserLists)
+    taskService.setTask('Dodałeś "' + displayTitle(item) + '" do listy "' + list.name + '"');
   }
 
   const updateItemInLists = (item) => {
-    let changedListIds = []
-    for (let list of tabLists) {
-      const index = list.allItems.findIndex(element => element.id === item.id);
-      if (index !== -1) {
-          list.allItems[index] = item;
-          changedListIds.push(list.id)
-      }
-      if(list.id === activeList) {
-        setDisplayedItems(list.allItems);
-      }
+    userLists.updateItem(item);
+    const activeItems = itemsOfTabList(activeList);
+    if(activeItems.some(element => element.id === item.id)) {
+      setDisplayedItems(activeItems.map(element => (element.id === item.id ? item : element)));
     }
     setActiveItem(current => (current && current.id === item.id ? item : current));
-    synchronizationService.storeAndSendSyncInfo(changedListIds)
   }
 
   const findListById = (listId) => {
-    return tabLists.filter(list => list.id === listId)[0]
+    return tabLists.find(list => list.id === listId)
   }
 
   const removeItemFromList = (item, listId) => {
-    let list = tabLists.filter(appList => appList.id === listId)[0];
-    let index = list.allItems.map(listItem => listItem.id).indexOf(item.id);
-    if (index > -1) {
-      list.allItems.splice(index, 1);
-    }
+    const list = findListById(listId);
+    userLists.removeItem(listId, item.id);
     if(listId === activeList) {
-      setDisplayedItems(list.allItems);
+      setDisplayedItems(itemsOfTabList(listId).filter(listItem => listItem.id !== item.id));
     }
-    let updatedLists = getListsForTab(allUserLists, activeTab);
-    setTabLists(updatedLists);
-    let task = 'Usunąłeś "' + displayTitle(item) + '" z listy "' + findListById(listId).name + '"'
-    taskService.setTask(task);
-    synchronizationService.storeAndSendSyncInfo([listId])
+    taskService.setTask('Usunąłeś "' + displayTitle(item) + '" z listy "' + list.name + '"');
   }
 
   const addNewList = (list) => {
-    allUserLists.push(list)
-    allUserLists.sort((a,b) => a.name.localeCompare(b.name))
-    let updatedTabLists = getListsForTab(allUserLists, activeTab);
-    setTabLists(updatedTabLists);
-    synchronizationService.storeAndSendSyncInfo([list.id], allUserLists)
+    userLists.createList(list);
   }
 
   const removeList = (listId) => {
-    let indexOfListToRemove = allUserLists.findIndex(l => l.id === listId)
-    let listName = allUserLists[indexOfListToRemove].name
-    allUserLists.splice(indexOfListToRemove, 1)
-    let updatedTabLists = getListsForTab(allUserLists, activeTab);
-    setTabLists(updatedTabLists);
-    handleListChange(updatedTabLists[0].id)
+    const listName = findListById(listId).name;
+    userLists.removeList(listId);
+    const remaining = tabLists.filter(list => list.id !== listId);
+    handleListChange(remaining[0].id, remaining);
     taskService.setTask('Usunąłeś listę "' + listName + '"');
-    synchronizationService.storeAndSendSyncInfo([listId], allUserLists)
   }
 
   const renameList = (listId, newListName) => {
-    let listToUpdate = allUserLists.find(list => list.id === listId)
-    listToUpdate.name = newListName
-    let updatedTabLists = getListsForTab(allUserLists, activeTab);
-    setTabLists(updatedTabLists);
-    synchronizationService.storeAndSendSyncInfo([listId], allUserLists)
+    userLists.renameList(listId, newListName);
   }
 
   const refreshListsInApp = async () => {

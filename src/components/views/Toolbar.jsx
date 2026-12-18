@@ -9,8 +9,7 @@ import { mediaTypeOf } from '../../config/mediaTypes';
 const Toolbar = forwardRef(function Toolbar(props, ref) {
 
   const [recentlyDoneIsActive, setRecentlyDoneIsActive] = useState(false);
-  const [selectedSortingOption, setSelectedSortingOption] = useState('');
-  const [sortingOptions, setSortingOptions] = useState([]);
+  const [selectedSortingOption, setSelectedSortingOption] = useState('createdOn');
   const [propertyToFind, setPropertyToFind] = useState('');
   const [searchInputValue, setSearchInputValue] = useState('');
   const [sortingDirection, setSortingDirection] = useState('ASC');
@@ -62,8 +61,7 @@ const Toolbar = forwardRef(function Toolbar(props, ref) {
     setPropertyToFind(mediaTypeOf(props.activeTab).defaultSearchField)
   }
 
-  const restartSorting = (newTab) => {
-    createOptionsForSortingDropdown(newTab);
+  const restartSorting = () => {
     setSelectedSortingOption('createdOn');
     setSortingDirection('ASC');
   }
@@ -80,19 +78,6 @@ const Toolbar = forwardRef(function Toolbar(props, ref) {
     turnOffRecentlyDoneButton, clearSearchInput, restartSorting
   }));
 
-  const createOptionsForSortingDropdown = (tab) => {
-    let sortingOptions = mediaTypeOf(tab).sortFields.map((option) => 
-        (
-          <option className="select-option"
-            key={option.value}
-            value={option.value}
-            disabled={option.value === ''}>
-            {option.label}
-          </option>
-          )
-      );
-    setSortingOptions(sortingOptions)
-  }
 
 
   const switchShowTitle = function (state) {
@@ -116,7 +101,11 @@ const Toolbar = forwardRef(function Toolbar(props, ref) {
       <RegularButton text='Ostatnie' icon={<AiOutlineFileDone/>} onClick={handleRecentlyDone} isActive={recentlyDoneIsActive} />
 
       <select className="select-wrapper" value={selectedSortingOption} onChange={handleSortChange} disabled={recentlyDoneIsActive || props.waitingForSync} >
-        {sortingOptions}
+        {mediaTypeOf(props.activeTab).sortFields.map((option) => (
+          <option className="select-option" key={option.value} value={option.value}>
+            {option.label}
+          </option>
+        ))}
       </select>
 
       {sortingDirection === 'DESC' ? 
