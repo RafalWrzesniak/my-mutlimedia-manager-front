@@ -27,6 +27,8 @@ export default defineConfig({
     environment: 'jsdom',
     // Same origin as the dev API, so jsdom's XHR does not apply CORS to MSW responses.
     environmentOptions: { jsdom: { url: 'http://localhost:8080' } },
+    // Overrides VITE_API_URL set in the environment (Amplify), so MSW handlers match.
+    env: { VITE_API_URL: 'http://localhost:8080' },
     setupFiles: './src/setupTests.js',
     // Playwright specs live in e2e/ and run with `yarn e2e`.
     exclude: ['**/node_modules/**', 'e2e/**'],
