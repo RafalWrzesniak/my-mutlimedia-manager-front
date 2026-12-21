@@ -62,7 +62,14 @@ const Sidebar = ({ lists, activeList, onListChange, activeApi, addNewList, renam
             <li
               key={list.id}
               className={list.id === activeList ? 'active' : ''}>
-              <button type="button" aria-current={list.id === activeList ? 'true' : undefined} onClick={(event) => handleListChange(event, list)}>{`${list.name}${list.items.length ? ' (' + list.items.length + ')' : ''}`}</button>
+              <button
+                type="button"
+                aria-current={list.id === activeList ? 'true' : undefined}
+                aria-label={list.items.length ? `${list.name} (${list.items.length})` : undefined}
+                onClick={(event) => handleListChange(event, list)}>
+                <span className="list-name">{list.name}</span>
+                {list.items.length > 0 && <span className="list-count">{list.items.length}</span>}
+              </button>
             </li>
           ))}
         </ul>

@@ -16,6 +16,7 @@
   --surface-page: #212832;
   --surface-1: #212121; /* panels: top bar, list, details, dialogs */
   --surface-2: #3b3b3b; /* sidebar, inactive tabs, chips */
+  --surface-3: #4a4a4a; /* hover and active rows on --surface-2 */
   --surface-input: #2b2b2b;
 
   /* Text. Contrast on --surface-1: --text 14.5:1, --text-muted 6.4:1 (4.4:1 on --surface-2). */

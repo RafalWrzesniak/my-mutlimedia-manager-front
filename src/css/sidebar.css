@@ -33,33 +33,60 @@
     padding: 0;
   }
 
+  /* Lists are light rows: no frame, a background on hover, and the active one marked by a bar on the left. */
   .sidebar li button {
-    display: block;
+    display: flex;
+    align-items: center;
+    gap: 8px;
     width: 100%;
-    padding: 8px 16px;
+    padding: 8px 10px 8px 12px;
     text-align: left;
     background-color: transparent;
-    border: 2px solid var(--text);
-    border-radius: 5px;
+    border: none;
+    border-left: 3px solid transparent;
+    border-radius: 0 5px 5px 0;
     font-size: 16px;
     cursor: pointer;
     color: var(--text);
-    transition: border-color 0.5s ease, color 0.5s ease;
-    margin-bottom: 15px;
+    transition: background-color 0.5s ease, color 0.5s ease, border-color 0.5s ease;
+    margin-bottom: 4px;
   }
 
+  /* Like other controls, hover turns the row blue: text and the bar on the left. */
   .sidebar li button:hover {
-    border-color: var(--accent);
+    background-color: var(--surface-3);
+    border-left-color: var(--accent);
     color: var(--accent);
-    border-width: 2px;
   }
-  
+
+  .sidebar li button:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: -2px;
+  }
+
   .sidebar li.active button {
-    border-color: var(--selected);
+    background-color: var(--surface-3);
+    border-left-color: var(--selected);
     color: var(--selected);
-    border-width: 2px;
   }
-  
+
+  .sidebar .list-name {
+    flex: 1;
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+
+  .sidebar .list-count {
+    flex-shrink: 0;
+    min-width: 14px;
+    padding: 1px 7px;
+    border-radius: 10px;
+    background-color: var(--surface-1);
+    color: var(--text-muted);
+    font-size: 12px;
+    text-align: center;
+  }
+
   .sidebar-header {
     display: flex;
     align-items: center;
