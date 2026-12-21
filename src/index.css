@@ -222,13 +222,14 @@ body {
 .content {
   min-width: 200px;
   min-height: 0;
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: flex-start;
-  align-content: flex-start;
-  align-items: flex-start;
+  /* As many columns of at least 150px as fit; they share the leftover width. At 2560px this gives 10 columns whose 3 rows (one page of 30) fit without scrolling. */
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  align-content: start;
   padding: 10px 10px 0 10px;
-  gap: 1vw;
+  /* Wider between columns: under each cover sits the info strip, which already adds vertical space. */
+  column-gap: 40px;
+  row-gap: 20px;
   position: relative;
   overflow-y: auto;
   overflow-x: hidden;
@@ -239,7 +240,8 @@ body {
 @media (max-width: 600px) {
   .content {
     max-height: 77%;
-    gap: 5vw;
+    grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+    gap: 12px;
   }
 }
 

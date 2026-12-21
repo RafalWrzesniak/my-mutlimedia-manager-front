@@ -1,8 +1,7 @@
+  /* The cell's width; the height follows from the 2:3 shape of a cover. */
   .item-button {
-    min-width: 130px;
-    min-height: 185px;
-    width: 6.5vw;
-    height: 19vh;
+    width: 100%;
+    aspect-ratio: 2 / 3;
     padding: 0;
     background-color: transparent;
     cursor: pointer;
@@ -10,20 +9,6 @@
     border-radius: 3px;
     transition: border-color 0.5s ease;
     margin-bottom: 2px;
-  }
-
-  @media (max-width: 2000px) {
-    .item-button {
-      min-width: 176px;
-      min-height: 242px;
-    }
-  }
-
-  @media (max-width: 600px) {
-    .item-button {
-      min-width: 40vw;
-      min-height: 28vh;
-    }
   }
 
   .item-button:hover:not(.active) {
@@ -96,12 +81,12 @@
   .item-button-wrapper {
     display: flex;
     flex-direction: column;
-    align-items: center;
+    align-items: stretch;
   }
   
   .item-info {
-    min-width: 130px;
-    width: 6.4vw;
+    width: 100%;
+    box-sizing: border-box;
     display: flex;
     align-items: center;
     text-align: center;
@@ -110,17 +95,6 @@
     border-radius: 3px;
   }
 
-  @media (max-width: 2000px) {
-    .item-info {
-      min-width: 176px;
-    }
-  }
-
-  @media (max-width: 600px) {
-    .item-info {
-      min-width: 40vw;
-    }
-  }
   
   .item-finished-icon {
     margin-right: 10px;

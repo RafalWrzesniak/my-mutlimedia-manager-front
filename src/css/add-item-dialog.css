@@ -60,14 +60,29 @@
     margin-bottom: 10px;
   }
   
+  /* Same height, frame and text size as the buttons below them. */
+  .add-item-dialog-content input,
   .add-item-dialog-content select {
-    width: 200px;
-    padding: 5px;
-    margin-top: 5px;
-    border: 1px solid var(--border);
-    border-radius: 4px;
+    box-sizing: border-box;
+    height: 38px;
+    padding: 0 10px;
+    margin-top: 6px;
+    border: 2px solid var(--border);
+    border-radius: 5px;
     background-color: var(--surface-input);
     color: var(--text);
+    font-size: 14px;
+    transition: border-color 0.5s ease;
+  }
+
+  .add-item-dialog-content select {
+    width: 260px;
+    max-width: 100%;
+    cursor: pointer;
+  }
+
+  .add-item-dialog-content select:hover {
+    border-color: var(--accent);
   }
 
   .add-item-dialog-content select:focus,
@@ -77,13 +92,7 @@
   }
 
   .add-item-dialog-content input {
-    width: 96%;
-    padding: 5px;
-    margin-top: 5px;
-    border: 1px solid var(--border);
-    border-radius: 4px;
-    background-color: var(--surface-input);
-    color: var(--text);
+    width: 100%;
   }
 
   .select-container {
@@ -109,6 +118,11 @@
     color: var(--text-muted);
   }
   
+  /* Same space above the buttons as the last field of the form dialogs (label margin-bottom). */
+  .dialog-text {
+    margin: 0 0 10px;
+  }
+
   .dialog-error {
     margin: 0 0 10px;
     color: var(--danger);

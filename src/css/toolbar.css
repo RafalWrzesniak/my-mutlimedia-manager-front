@@ -55,6 +55,7 @@
     box-sizing: border-box;
     color: var(--text);
     font-size: 14px;
+    transition: border-color 0.5s ease;
   }
   
   /* The input and the select share one border line (margin-left: -2px on the select);
