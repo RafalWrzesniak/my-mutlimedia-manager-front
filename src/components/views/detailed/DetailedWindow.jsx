@@ -1,4 +1,5 @@
 import '../../../css/detailed-window.css';
+import { MdArrowBack } from 'react-icons/md';
 import { mediaTypeOf } from '../../../config/mediaTypes';
 import { formatDate, formatTime, listToString } from '../../utils/Utils';
 import DetailedField from './DetailedField';
@@ -32,6 +33,13 @@ const DetailedWindow = ({
 
   return (
     <div className="detailed-window">
+      {/* Phones only (the CSS hides it on desktop): the details cover the list, so they get a bar to go back. */}
+      <div className="details-back-bar">
+        <button type="button" className="details-back unstyled-button" onClick={closeDetails}>
+          <MdArrowBack aria-hidden="true" />
+          Wróć
+        </button>
+      </div>
       <ItemToolbar
         key={item.id}
         item={item}

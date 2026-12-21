@@ -10,6 +10,7 @@ import Paginator from './components/views/Paginator';
 import { getUserListInfo } from './components/api/MultimediaManagerApi';
 import { tabToApi } from './components/utils/Utils';
 import { useIsDesktop } from './state/useMediaQuery';
+import { useCloseOnBack } from './state/useCloseOnBack';
 import { COLORS } from './config/colors';
 import InitLoader from './components/utils/InitLoader';
 import TaskServiceDisplay from './components/utils/TaskServiceDisplay';
@@ -71,6 +72,9 @@ const App = () => {
       setActiveItem(undefined);
     }
   };
+
+  // On a phone the details cover the whole screen, so the back button (or gesture) closes them.
+  useCloseOnBack(!isDesktop && activeItem?.type === activeTab, () => setActiveItem(undefined));
 
   const handleItemChange = (item) => {
     if(!activeItem || item.id !== activeItem.id) {

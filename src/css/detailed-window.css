@@ -33,6 +33,49 @@
     }
   }
 
+  .details-back-bar {
+    display: none;
+  }
+
+  /* Phones: a sticky "Wróć" bar at the top replaces the small close icon next to the lists. */
+  @media (max-width: 600px) {
+    .details-back-bar {
+      display: flex;
+      position: sticky;
+      top: -20px;
+      z-index: 1;
+      align-self: stretch;
+      margin: -20px -20px 16px;
+      padding: 6px 12px;
+      background-color: var(--surface-1);
+      border-bottom: 1px solid var(--surface-2);
+    }
+
+    .details-back {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      min-height: 44px;
+      padding: 0 8px;
+      font-size: 16px;
+      color: var(--text);
+      transition: color 0.5s ease;
+    }
+
+    .details-back svg {
+      font-size: 22px;
+    }
+
+    .details-back:hover,
+    .details-back:active {
+      color: var(--accent);
+    }
+
+    .close-detailed {
+      display: none;
+    }
+  }
+
   .close-detailed {
     font-size: 22px;
     transition: color 0.3s ease;

@@ -8,10 +8,10 @@
     gap: 15px;
   }
 
+  /* Phones: three tabs of equal width across the screen, so none is cut at the edge. */
   @media (max-width: 600px) {
     .tab-menu {
       gap: 10px;
-      justify-content: space-between;
       width: 100%;
     }
   }
@@ -29,7 +29,9 @@
 
   @media (max-width: 600px) {
     .tab {
-      padding: 8px 14px;
+      flex: 1;
+      justify-content: center;
+      padding: 8px 6px;
       font-size: 16px;
     }
   }
@@ -51,10 +53,11 @@
   }
 
   @media (max-width: 600px) {
-     .tab-icon {
-       font-size: 22px;
-     }
-   }
+    .tab-icon {
+      margin-right: 6px;
+      font-size: 22px;
+    }
+  }
 
   @media (min-width: 601px) and (max-width: 1200px) {
     .tab-menu {
