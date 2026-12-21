@@ -179,3 +179,28 @@
       font-size: 16px;
     }
   }
+
+  /* "Wklej" next to the link field, on phones only. */
+  .add-item-dialog-content .paste-button {
+    display: none;
+  }
+
+  @media (max-width: 600px) {
+    .add-item-dialog-content .url-row {
+      display: flex;
+      gap: 8px;
+      align-items: flex-end;
+    }
+
+    .add-item-dialog-content .url-row input {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .add-item-dialog-content .paste-button {
+      display: flex;
+      gap: 4px;
+      height: 44px;
+      font-size: 16px;
+    }
+  }

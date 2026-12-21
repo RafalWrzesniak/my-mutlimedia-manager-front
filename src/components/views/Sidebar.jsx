@@ -88,7 +88,7 @@ const Sidebar = ({ lists, activeList, onListChange, activeApi, addNewList, renam
         <RegularButton text='Edytuj' icon={<MdDriveFileRenameOutline/>} onClick={() => setIsRenameListDialogOpen(true)} extraStyle='small' disabled={waitingForSync} />
         <RenameListDialog isOpen={isRenameListDialogOpen} onClose={() => setIsRenameListDialogOpen(false)} activeApi={activeApi} activeList={activeList} renameList={renameList} position={isDesktop ? bottomRightOfActiveList : undefined} currentName={getCurrentList() && getCurrentList().name} />
         <RegularButton text='Usuń' icon={<MdPlaylistRemove/>} onClick={() => setIsDeleteListDialogOpen(true)} extraStyle='small' danger disabled={waitingForSync || (getCurrentList() && getCurrentList().isAllList)} />
-        <ConfirmationDialog isOpen={isDeleteListDialogOpen} onClose={() => setIsDeleteListDialogOpen(false)} onUserConfirm={removeList} secondaryText="Czy na pewno chcesz ją usunąć? Tego nie da się cofnąć!" dialogTitle={`Lista: ${getCurrentList() && getCurrentList().name}`} position={isDesktop ? bottomRightOfActiveList : undefined} />
+        <ConfirmationDialog isOpen={isDeleteListDialogOpen} onClose={() => setIsDeleteListDialogOpen(false)} onUserConfirm={removeList} secondaryText="Tego nie da się cofnąć." dialogTitle={`Usunąć listę „${getCurrentList()?.name}”?`} confirmText="Usuń" position={isDesktop ? bottomRightOfActiveList : undefined} />
       </div>
     </div>
   );

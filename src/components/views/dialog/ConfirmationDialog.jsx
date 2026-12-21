@@ -2,7 +2,7 @@ import Modal from 'react-modal';
 import '../../../css/add-item-dialog.css';
 import RegularButton from '../../basic/RegularButton';
 
-const ConfirmationDialog = ({ isOpen, onClose, dialogTitle, secondaryText, onUserConfirm, position }) => {
+const ConfirmationDialog = ({ isOpen, onClose, dialogTitle, secondaryText, onUserConfirm, position, confirmText = 'Potwierdź' }) => {
 
   const onConfirm = () => {
     onUserConfirm();
@@ -14,7 +14,7 @@ const ConfirmationDialog = ({ isOpen, onClose, dialogTitle, secondaryText, onUse
       <h2>{dialogTitle}</h2>
       <p className="dialog-text">{secondaryText}</p>
       <div className="horizontal-container-right">
-        <RegularButton text='Potwierdź' onClick={onConfirm} extraStyle='small' danger />
+        <RegularButton text={confirmText} onClick={onConfirm} extraStyle='small' danger />
         <RegularButton text='Anuluj' onClick={onClose} extraStyle='small' />
       </div>
     </Modal>

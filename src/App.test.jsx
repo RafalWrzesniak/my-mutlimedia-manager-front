@@ -22,8 +22,8 @@ function mockDefaultApi(lists) {
 async function loginAndLoad(lists = buildLists()) {
   mockDefaultApi(lists);
   const view = render(<App />, { wrapper: TaskStatusProvider });
-  await user.type(await screen.findByPlaceholderText('Adres email'), 'ala@example.com');
-  await user.type(screen.getByPlaceholderText('Hasło'), 'Secret1!');
+  await user.type(await screen.findByLabelText('Adres email'), 'ala@example.com');
+  await user.type(screen.getByLabelText('Hasło'), 'Secret1!');
   await user.click(screen.getByRole('button', { name: 'Zaloguj' }));
   await screen.findByRole('button', { name: 'Wszystkie książki (35)' });
   return view;
@@ -196,7 +196,7 @@ describe('App', () => {
 
       await user.click(screen.getByRole('button', { name: 'Ulubione (2)' }));
       await user.click(within(sidebar()).getByRole('button', { name: 'Usuń' }));
-      await user.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Potwierdź' }));
+      await user.click(within(screen.getByRole('dialog', { name: 'Usunąć listę „Ulubione”?' })).getByRole('button', { name: 'Usuń' }));
 
       await vi.waitFor(() =>
         expect(within(sidebar()).queryByRole('button', { name: 'Ulubione (2)' })).not.toBeInTheDocument(),
@@ -211,7 +211,7 @@ describe('App', () => {
 
       await user.click(screen.getByRole('button', { name: 'Ulubione (2)' }));
       await user.click(within(sidebar()).getByRole('button', { name: 'Usuń' }));
-      await user.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Potwierdź' }));
+      await user.click(within(screen.getByRole('dialog', { name: 'Usunąć listę „Ulubione”?' })).getByRole('button', { name: 'Usuń' }));
 
       expect(await screen.findByText('Nie udało się usunąć listy "Ulubione"')).toBeInTheDocument();
       expect(within(sidebar()).getByRole('button', { name: 'Ulubione (2)' })).toBeInTheDocument();
@@ -294,6 +294,16 @@ describe('App', () => {
 
       await user.type(within(dialog).getByRole('textbox'), '  ');
       expect(within(dialog).getByRole('button', { name: 'Zmień' })).toBeDisabled();
+    });
+
+    it('names the site of the link and what happens without a chosen list', async () => {
+      await loginAndLoad();
+
+      await user.click(screen.getAllByRole('button', { name: 'Dodaj' }).find((b) => !sidebar().contains(b)));
+      const dialog = screen.getByRole('dialog', { name: 'Dodaj nowy element' });
+
+      expect(within(dialog).getByLabelText('Link do książki z lubimyczytac.pl')).toHaveAttribute('placeholder', 'https://lubimyczytac.pl/ksiazka/...');
+      expect(within(dialog).getAllByRole('combobox')[0]).toHaveDisplayValue('Tylko do „Wszystkie książki”');
     });
 
     it('asks for a full link instead of adding an item from text that is not a URL', async () => {

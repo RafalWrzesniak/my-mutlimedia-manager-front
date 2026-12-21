@@ -28,9 +28,9 @@ export const shownTitles = (page) => page.locator('.content .item-title');
 
 export async function login(page) {
   await page.goto('/');
-  await page.getByPlaceholder('Adres email').fill(TEST_USER.email);
+  await page.getByLabel('Adres email').fill(TEST_USER.email);
   // Any value: the fake Cognito accepts every password.
-  await page.getByPlaceholder('Hasło').fill('Haslo-testowe1!');
+  await page.getByLabel('Hasło', { exact: true }).fill('Haslo-testowe1!');
   await page.getByRole('button', { name: 'Zaloguj' }).click();
   await expect(sidebar(page).getByRole('button', { name: 'Wszystkie książki (35)' })).toBeVisible();
 }

@@ -31,8 +31,8 @@ describe('Login', () => {
     const onSuccessfulLogin = vi.fn();
     render(<LoginWithAuth onLoggedIn={onSuccessfulLogin} />, { wrapper: TaskStatusProvider });
 
-    await userEvent.type(await screen.findByPlaceholderText('Adres email'), 'ala@example.com');
-    await userEvent.type(screen.getByPlaceholderText('Hasło'), 'Secret1!');
+    await userEvent.type(await screen.findByLabelText('Adres email'), 'ala@example.com');
+    await userEvent.type(screen.getByLabelText('Hasło'), 'Secret1!');
     await userEvent.click(screen.getByRole('button', { name: 'Zaloguj' }));
 
     expect(cognito.signIn).toHaveBeenCalledWith({ username: 'ala@example.com', password: 'Secret1!' });
@@ -44,13 +44,13 @@ describe('Login', () => {
     cognito.signIn.mockRejectedValue(cognitoError('NotAuthorizedException', 'Incorrect username or password.'));
     render(<LoginWithAuth />, { wrapper: TaskStatusProvider });
 
-    await userEvent.type(await screen.findByPlaceholderText('Adres email'), 'ala@example.com');
-    await userEvent.type(screen.getByPlaceholderText('Hasło'), 'x');
+    await userEvent.type(await screen.findByLabelText('Adres email'), 'ala@example.com');
+    await userEvent.type(screen.getByLabelText('Hasło'), 'x');
     await userEvent.click(screen.getByRole('button', { name: 'Zaloguj' }));
 
     expect(await screen.findByText('Niepoprawny login lub hasło dla użytkownika: ala@example.com')).toBeInTheDocument();
-    expect(screen.getByPlaceholderText('Adres email')).toHaveValue('ala@example.com');
-    expect(screen.getByPlaceholderText('Hasło')).toHaveValue('');
+    expect(screen.getByLabelText('Adres email')).toHaveValue('ala@example.com');
+    expect(screen.getByLabelText('Hasło')).toHaveValue('');
   });
 
   it('shows the Cognito error of a failed registration', async () => {
@@ -60,7 +60,7 @@ describe('Login', () => {
     await fillRegistration({ username: 'Alicja' });
 
     expect(await screen.findByText('Ten adres email jest już zajęty')).toBeInTheDocument();
-    expect(screen.getByPlaceholderText('E-mail')).toHaveValue('');
+    expect(screen.getByLabelText('Adres email')).toHaveValue('');
   });
 
   async function fillRegistration({
@@ -70,10 +70,10 @@ describe('Login', () => {
     repeated = 'Secret1!',
   }) {
     await userEvent.click(await screen.findByText('Zarejestruj'));
-    await userEvent.type(screen.getByPlaceholderText('Nazwa użytkownika'), username);
-    await userEvent.type(screen.getByPlaceholderText('E-mail'), email);
-    await userEvent.type(screen.getByPlaceholderText('Hasło'), password);
-    await userEvent.type(screen.getByPlaceholderText('Powtórz hasło'), repeated);
+    await userEvent.type(screen.getByLabelText('Nazwa użytkownika'), username);
+    await userEvent.type(screen.getByLabelText('Adres email'), email);
+    await userEvent.type(screen.getByLabelText('Hasło'), password);
+    await userEvent.type(screen.getByLabelText('Powtórz hasło'), repeated);
     await userEvent.click(screen.getByRole('button', { name: 'Zarejestruj' }));
   }
 
@@ -104,8 +104,8 @@ describe('Login', () => {
       options: { userAttributes: { email: 'ala@example.com', preferred_username: 'Alicja' } },
     });
 
-    await userEvent.type(screen.getByPlaceholderText('Adres email'), 'ala@example.com');
-    await userEvent.type(screen.getByPlaceholderText('Hasło'), 'Secret1!');
+    await userEvent.type(screen.getByLabelText('Adres email'), 'ala@example.com');
+    await userEvent.type(screen.getByLabelText('Hasło'), 'Secret1!');
     await userEvent.click(screen.getByRole('button', { name: 'Zaloguj' }));
 
     await vi.waitFor(() => expect(onSuccessfulLogin).toHaveBeenCalledWith('Alicja'));
@@ -124,8 +124,8 @@ describe('Login', () => {
     render(<LoginWithAuth onLoggedIn={onSuccessfulLogin} />, { wrapper: TaskStatusProvider });
 
     await fillRegistration({ username: 'Alicja' });
-    await userEvent.type(screen.getByPlaceholderText('Adres email'), 'ala@example.com');
-    await userEvent.type(screen.getByPlaceholderText('Hasło'), 'Secret1!');
+    await userEvent.type(screen.getByLabelText('Adres email'), 'ala@example.com');
+    await userEvent.type(screen.getByLabelText('Hasło'), 'Secret1!');
     await userEvent.click(screen.getByRole('button', { name: 'Zaloguj' }));
 
     expect(await screen.findByRole('status')).toHaveTextContent(
@@ -135,5 +135,38 @@ describe('Login', () => {
     expect(cognito.signOut).toHaveBeenCalled();
     expect(screen.getByRole('heading', { name: 'Logowanie' })).toBeInTheDocument();
     expect(localStorage.getItem('registrationDataUserId')).toBe('sub-1');
+  });
+
+  it('shows and hides the password', async () => {
+    render(<LoginWithAuth />, { wrapper: TaskStatusProvider });
+    const password = await screen.findByLabelText('Hasło');
+    expect(password).toHaveAttribute('type', 'password');
+
+    await userEvent.click(screen.getByRole('button', { name: 'Pokaż hasło' }));
+    expect(password).toHaveAttribute('type', 'text');
+    await userEvent.click(screen.getByRole('button', { name: 'Ukryj hasło' }));
+    expect(password).toHaveAttribute('type', 'password');
+  });
+
+  it('tells which field the different passwords are about', async () => {
+    render(<LoginWithAuth />, { wrapper: TaskStatusProvider });
+    await fillRegistration({ repeated: 'Other1!' });
+    expect(screen.getByLabelText('Powtórz hasło')).toHaveAccessibleDescription('Hasła muszą być takie same!');
+  });
+
+  it('blocks the button while logging in', async () => {
+    let finish;
+    cognito.signIn.mockImplementation(() => new Promise((resolve) => { finish = resolve; }));
+    render(<LoginWithAuth />, { wrapper: TaskStatusProvider });
+
+    await userEvent.type(await screen.findByLabelText('Adres email'), 'ala@example.com');
+    await userEvent.type(screen.getByLabelText('Hasło'), 'Secret1!');
+    await userEvent.click(screen.getByRole('button', { name: 'Zaloguj' }));
+
+    const button = screen.getByRole('button', { name: 'Zaloguj' });
+    expect(button).toBeDisabled();
+    await userEvent.click(button);
+    expect(cognito.signIn).toHaveBeenCalledTimes(1);
+    finish({ isSignedIn: false, nextStep: { signInStep: 'DONE' } });
   });
 });

@@ -20,7 +20,7 @@ test('creates, renames and removes a list', async ({ page, api }) => {
 
   await renamed.click();
   await sidebar(page).getByRole('button', { name: 'Usuń' }).click();
-  await page.getByRole('dialog').getByRole('button', { name: 'Potwierdź' }).click();
+  await page.getByRole('dialog').getByRole('button', { name: 'Usuń' }).click();
   await expect(renamed).toHaveCount(0);
   expect(api.state.lists.map((list) => list.name)).not.toContain('Na wakacje');
 });
@@ -31,7 +31,7 @@ test('keeps a list when the server fails to remove it', async ({ page, api }) =>
 
   await sidebar(page).getByRole('button', { name: 'Ulubione (2)' }).click();
   await sidebar(page).getByRole('button', { name: 'Usuń' }).click();
-  await page.getByRole('dialog').getByRole('button', { name: 'Potwierdź' }).click();
+  await page.getByRole('dialog').getByRole('button', { name: 'Usuń' }).click();
 
   await expect(page.getByText('Nie udało się usunąć listy "Ulubione"')).toBeVisible();
   await expect(sidebar(page).getByRole('button', { name: 'Ulubione (2)' })).toBeVisible();

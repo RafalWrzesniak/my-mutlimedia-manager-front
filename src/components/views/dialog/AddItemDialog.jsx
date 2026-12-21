@@ -3,6 +3,7 @@ import Modal from 'react-modal';
 import '../../../css/add-item-dialog.css';
 import { createItemFromUrl } from '../../api/MultimediaManagerApi';
 import RegularButton from '../../basic/RegularButton';
+import { MdContentPaste } from 'react-icons/md';
 import { mediaTypeByApi } from '../../../config/mediaTypes';
 import { normalizeItem } from '../../../state/normalize';
 import { useTaskActions } from '../../../state/TaskStatusContext';
@@ -32,6 +33,21 @@ const AddItemForm = ({ inputRef, onClose, lists, activeApi, addItemToListId }) =
     setInputUrl(event.target.value);
     setUrlError('');
   };
+
+  // Pasting a link is the usual way to add something on a phone; the CSS shows the button there only.
+  const canPaste = typeof navigator !== 'undefined' && !!navigator.clipboard?.readText;
+  const pasteUrl = async () => {
+    try {
+      const text = await navigator.clipboard.readText();
+      setInputUrl(text.trim());
+      setUrlError('');
+    } catch {
+      // The user refused access to the clipboard; the field still accepts a long press and paste.
+    }
+    inputRef.current?.focus();
+  };
+
+  const allList = lists.find((list) => list.isAllList);
 
   const handleListChange = (event) => {
     setSelectedList(event.target.value);
@@ -84,8 +100,8 @@ const AddItemForm = ({ inputRef, onClose, lists, activeApi, addItemToListId }) =
   return (
     <form onSubmit={onAddItem} noValidate>
       <label>
-        URL:
-        <div className="select-container">
+        {mediaType ? mediaType.urlLabel : 'Link'}
+        <div className="select-container url-row">
           <input
             ref={inputRef}
             maxLength={150}
@@ -96,6 +112,12 @@ const AddItemForm = ({ inputRef, onClose, lists, activeApi, addItemToListId }) =
             aria-describedby={urlError ? 'add-item-url-error' : undefined}
             placeholder={mediaType ? mediaType.urlPlaceholder : 'Url dodawanego obiektu'}
           />
+          {canPaste && (
+            <button type="button" className="regular-button-small paste-button" onClick={pasteUrl}>
+              <MdContentPaste aria-hidden="true" />
+              Wklej
+            </button>
+          )}
         </div>
       </label>
       {urlError && (
@@ -108,7 +130,7 @@ const AddItemForm = ({ inputRef, onClose, lists, activeApi, addItemToListId }) =
         <div className="select-container">
           <select className="select-dropdown" value={selectedList} onChange={handleListChange}>
             <option value="" className="select-option">
-              -
+              {allList ? `Tylko do „${allList.name}”` : '-'}
             </option>
             {lists.map((list) => (
               <option key={list.id} value={list.id} disabled={list.isAllList} className="select-option">

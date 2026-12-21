@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { AiOutlineEye, AiOutlineEyeInvisible } from 'react-icons/ai';
 import '../../css/login.css';
 import { authErrorMessage } from '../../auth/authErrors';
 
@@ -12,6 +13,10 @@ const Login = ({ onLogIn, onRegister }) => {
   const [shouldShowMessage, setShouldShowMessage] = useState(false);
   const [messageText, setMessageText] = useState('');
   const [isMessageError, setIsMessageError] = useState(false);
+  // Registration checks shown under the field they are about, instead of the general message under the form.
+  const [fieldErrors, setFieldErrors] = useState({});
+  const [showPassword, setShowPassword] = useState(false);
+  const [isSubmitting, setIsSubmitting] = useState(false);
 
   const clearInputs = () => {
     setUsername('');
@@ -22,11 +27,19 @@ const Login = ({ onLogIn, onRegister }) => {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-    if(isRegistering) {   
-      handleRegister();   
-    } else {
-      handleLogin();
-    }    
+    if (isSubmitting) {
+      return;
+    }
+    setIsSubmitting(true);
+    try {
+      if (isRegistering) {
+        await handleRegister();
+      } else {
+        await handleLogin();
+      }
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
   const handleLogin = async () => {
@@ -51,30 +64,29 @@ const Login = ({ onLogIn, onRegister }) => {
     }
     setIsRegistering(false);
     clearInputs();
+    setFieldErrors({});
     setShouldShowMessage(true);
     setIsMessageError(false);
     setMessageText('Konto utworzone. Zweryfikuj konto klikając link w wysłanym mailu.')
   };
 
   const isPassingRegistrationInitialValidation = () => {
+    const errors = {};
     if(password !== repeatedPassword) {
       setPassword('');
       setRepeatedPassword('');
-      setShouldShowMessage(true);
-      setIsMessageError(true);
-      setMessageText('Hasła muszą być takie same!')
-      return false;
+      errors.repeatedPassword = 'Hasła muszą być takie same!';
     }
     if(!(new RegExp("^([\\w\\.@_\\- ]{4,32})$").test(username))) {
-      setMessageText('Nazwa użytkownika musi mieć między 4-32 znaki i zawierać tylko litery, cyfry, spacje, podkreślenia i myślniki')
-      setShouldShowMessage(true);
-      setIsMessageError(true);
-      return false;
+      errors.username = 'Nazwa użytkownika musi mieć między 4-32 znaki i zawierać tylko litery, cyfry, spacje, podkreślenia i myślniki';
     }
-    return true;
+    setFieldErrors(errors);
+    setShouldShowMessage(false);
+    return Object.keys(errors).length === 0;
   }
 
   const handleError = (error) => {
+    setFieldErrors({});
     const { text, clear } = authErrorMessage(error, { email: isRegistering ? email : username });
     if (clear.includes('password')) {
       setPassword('');
@@ -88,50 +100,113 @@ const Login = ({ onLogIn, onRegister }) => {
     setIsMessageError(true);
   }
 
+  const fieldError = (name) =>
+    fieldErrors[name] && (
+      <p id={`login-${name}-error`} className="field-error">
+        {fieldErrors[name]}
+      </p>
+    );
+
+  const errorProps = (name) => ({
+    'aria-invalid': !!fieldErrors[name],
+    'aria-describedby': fieldErrors[name] ? `login-${name}-error` : undefined,
+  });
+
+  const passwordType = showPassword ? 'text' : 'password';
+  const submitText = isRegistering ? 'Zarejestruj' : 'Zaloguj';
+
   return (
     <div className='login-container'>
+      <img className='login-logo' src='logo.png' alt='' />
       <h2>{isRegistering ? 'Rejestracja' : 'Logowanie'}</h2>
-      <form onSubmit={handleSubmit} className='form'>
-      <input
-          type="text"
-          placeholder={isRegistering ? "Nazwa użytkownika" : "Adres email"}
-          value={username}
-          onChange={(e) => setUsername(e.target.value)}
-          className='input'
-          maxLength={32}
-        />
-        {(isRegistering) && (<input
-          type="text"
-          placeholder="E-mail"
-          value={email}
-          onChange={(e) => setEmail(e.target.value)}
-          className='input'
-          maxLength={32}
-        />)}
-        <input
-          type="password"
-          placeholder="Hasło"
-          value={password}
-          onChange={(e) => setPassword(e.target.value)}
-          className='input'
-          maxLength={32}
-        />
-        {(isRegistering) && (
-          <input
-          type="password"
-          placeholder="Powtórz hasło"
-          value={repeatedPassword}
-          onChange={(e) => setRepeatedPassword(e.target.value)}
-          className='input'
-          maxLength={32}
-        />
+      <form onSubmit={handleSubmit} className='form' noValidate>
+        {isRegistering ? (
+          <>
+            <label className='field'>
+              Nazwa użytkownika
+              <input
+                type="text"
+                autoComplete="nickname"
+                value={username}
+                onChange={(e) => setUsername(e.target.value)}
+                className='input'
+                maxLength={32}
+                {...errorProps('username')}
+              />
+            </label>
+            {fieldError('username')}
+          </>
+        ) : (
+          <label className='field'>
+            Adres email
+            <input
+              type="email"
+              autoComplete="email"
+              value={username}
+              onChange={(e) => setUsername(e.target.value)}
+              className='input'
+              maxLength={32}
+            />
+          </label>
+        )}
+        {isRegistering && (
+          <label className='field'>
+            Adres email
+            <input
+              type="email"
+              autoComplete="email"
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              className='input'
+              maxLength={32}
+            />
+          </label>
+        )}
+        <label className='field'>
+          Hasło
+          <span className='password-wrapper'>
+            <input
+              type={passwordType}
+              autoComplete={isRegistering ? 'new-password' : 'current-password'}
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              className='input'
+              maxLength={32}
+            />
+            <button
+              type='button'
+              className='show-password unstyled-button'
+              aria-label={showPassword ? 'Ukryj hasło' : 'Pokaż hasło'}
+              title={showPassword ? 'Ukryj hasło' : 'Pokaż hasło'}
+              onClick={() => setShowPassword((shown) => !shown)}>
+              {showPassword ? <AiOutlineEyeInvisible aria-hidden='true' /> : <AiOutlineEye aria-hidden='true' />}
+            </button>
+          </span>
+        </label>
+        {isRegistering && (
+          <>
+            <label className='field'>
+              Powtórz hasło
+              <input
+                type={passwordType}
+                autoComplete="new-password"
+                value={repeatedPassword}
+                onChange={(e) => setRepeatedPassword(e.target.value)}
+                className='input'
+                maxLength={32}
+                {...errorProps('repeatedPassword')}
+              />
+            </label>
+            {fieldError('repeatedPassword')}
+          </>
         )}
         {(shouldShowMessage) && (
           <div className={`messageClass${isMessageError ? 'Error' : ''}`}>{messageText}</div>
         )}
 
-        <button type="submit" className='button'>
-          {isRegistering ? 'Zarejestruj' : 'Zaloguj'}
+        <button type="submit" className='button' disabled={isSubmitting} aria-busy={isSubmitting}>
+          {isSubmitting && <span className='button-spinner' aria-hidden='true' />}
+          {submitText}
         </button>
       </form>
       <p className='toggleText'>
@@ -142,6 +217,7 @@ const Login = ({ onLogIn, onRegister }) => {
           onClick={() => {
             setIsRegistering(!isRegistering);
             setShouldShowMessage(false);
+            setFieldErrors({});
             clearInputs();
           }}>
           {isRegistering ? 'Zaloguj' : 'Zarejestruj'}

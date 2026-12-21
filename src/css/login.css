@@ -1,26 +1,50 @@
+/* A panel like the rest of the app: surface background, 15px corners, logo above the title. */
 .login-container {
-    width: 300px;
-    max-width: 300px;
+    box-sizing: border-box;
+    width: 340px;
+    max-width: calc(100vw - 32px);
     margin: auto;
-    margin-top: 25vh;
-    padding: 20px;
-    border: 2px solid var(--text);
-    border-radius: 5px;
+    margin-top: 18vh;
+    padding: 24px 24px 16px;
+    background-color: var(--surface-1);
+    border-radius: 15px;
     text-align: center;
   }
-  
+
+  .login-logo {
+    width: 56px;
+    height: 56px;
+  }
+
+  .login-container h2 {
+    margin: 8px 0 16px;
+  }
+
   .form {
     display: flex;
     flex-direction: column;
+    gap: 14px;
+    text-align: left;
   }
-  
+
+  .field {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    font-size: 14px;
+    color: var(--text-muted);
+  }
+
   .input {
-    margin: 10px;
-    padding: 5px;
+    box-sizing: border-box;
+    width: 100%;
+    height: 40px;
+    padding: 0 10px;
     border-radius: 5px;
-    border: 1px solid var(--border);
+    border: 2px solid var(--border);
     background-color: var(--surface-input);
     color: var(--text);
+    font-size: 16px;
     outline: none;
     transition: border-color 0.5s ease;
   }
@@ -29,45 +53,108 @@
     border-color: var(--accent);
   }
 
+  .input[aria-invalid='true'] {
+    border-color: var(--danger);
+  }
+
   .input::placeholder {
     color: var(--text-muted);
   }
-  
+
+  /* The eye button sits inside the password field, on the right. */
+  .password-wrapper {
+    position: relative;
+    display: block;
+  }
+
+  .password-wrapper .input {
+    padding-right: 44px;
+  }
+
+  .show-password {
+    position: absolute;
+    top: 0;
+    right: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 40px;
+    height: 40px;
+    font-size: 20px;
+    color: var(--text-muted);
+    transition: color 0.5s ease;
+  }
+
+  .show-password:hover {
+    color: var(--accent);
+  }
+
+  /* Pulled up to the field above it (the form gap would push it away). */
+  .field-error {
+    margin: -8px 0 0;
+    font-size: 13px;
+    color: var(--danger);
+  }
+
   .button {
-    margin-top: 20px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    height: 42px;
+    margin-top: 8px;
     background-color: var(--accent);
     color: var(--text-on-accent);
+    font-size: 16px;
     font-weight: bold;
     border: none;
     border-radius: 5px;
-    padding: 10px;
     cursor: pointer;
   }
 
-  .button:hover {
+  .button:hover:not(:disabled) {
     filter: brightness(1.1);
   }
 
-  .button:active {
+  .button:active:not(:disabled) {
     filter: brightness(0.9);
   }
-  
-  .toggleText {
-    margin-top: 10px;
+
+  .button:disabled {
+    cursor: default;
+    opacity: 0.7;
   }
-  
+
+  /* Shown while waiting for Cognito, so it is clear that the click was taken. */
+  .button-spinner {
+    width: 14px;
+    height: 14px;
+    border: 2px solid var(--text-on-accent);
+    border-right-color: transparent;
+    border-radius: 50%;
+    animation: button-spin 0.8s linear infinite;
+  }
+
+  @keyframes button-spin {
+    to {
+      transform: rotate(360deg);
+    }
+  }
+
+  .toggleText {
+    margin-top: 16px;
+  }
+
   .toggleLink {
     color: var(--accent);
     margin-left: 5px;
     cursor: pointer;
   }
-  
+
   .messageClass {
-    margin-top: 10px;
     color: var(--text);
   }
 
   .messageClassError {
-    margin-top: 10px;
     color: var(--danger);
   }
