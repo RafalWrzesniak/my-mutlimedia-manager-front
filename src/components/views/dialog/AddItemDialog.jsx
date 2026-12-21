@@ -47,8 +47,6 @@ const AddItemForm = ({ inputRef, onClose, lists, activeApi, addItemToListId }) =
     inputRef.current?.focus();
   };
 
-  const allList = lists.find((list) => list.isAllList);
-
   const handleListChange = (event) => {
     setSelectedList(event.target.value);
   };
@@ -126,11 +124,11 @@ const AddItemForm = ({ inputRef, onClose, lists, activeApi, addItemToListId }) =
         </p>
       )}
       <label>
-        Dodaj do listy:
+        Dodaj też do listy:
         <div className="select-container">
           <select className="select-dropdown" value={selectedList} onChange={handleListChange}>
             <option value="" className="select-option">
-              {allList ? `Tylko do „${allList.name}”` : '-'}
+              —
             </option>
             {lists.map((list) => (
               <option key={list.id} value={list.id} disabled={list.isAllList} className="select-option">
@@ -146,7 +144,7 @@ const AddItemForm = ({ inputRef, onClose, lists, activeApi, addItemToListId }) =
           <div className="select-container">
             <select className="select-dropdown" value={platformOrVersion} onChange={handlePlatformOrVersionChange}>
               <option value="" className="select-option">
-                -
+                —
               </option>
               {variant.options.map((option) => (
                 <option key={option.value} value={option.value} className="select-option">

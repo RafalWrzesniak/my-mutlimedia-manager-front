@@ -55,10 +55,6 @@
     margin-left: 0;
   }
 
-  /* A hidden action takes no room here, so the visible ones stay centered. */
-  .mobile-left-panel .sidebar-menu button:disabled {
-    display: none;
-  }
 
   .mobile-left-panel .sidebar {
     box-sizing: border-box;
@@ -67,8 +63,7 @@
     height: 100%;
     max-height: none;
     border-radius: 0;
-    /* Actions right under the lists, not at the bottom edge, where the browser's own toolbar can cover them on a phone. */
-    justify-content: flex-start;
+    /* Actions stay at the bottom, clear of the home indicator on phones that have one. */
     padding-bottom: calc(20px + env(safe-area-inset-bottom));
   }
   
@@ -183,26 +178,25 @@
     }
   }
 
-  /* "Wklej" next to the link field, on phones only. */
+  /* "Wklej" next to the link field, as tall as the field. */
+  .add-item-dialog-content .url-row {
+    display: flex;
+    gap: 8px;
+    align-items: flex-end;
+  }
+
+  .add-item-dialog-content .url-row input {
+    flex: 1;
+    min-width: 0;
+  }
+
   .add-item-dialog-content .paste-button {
-    display: none;
+    gap: 4px;
+    height: 38px;
   }
 
   @media (max-width: 600px) {
-    .add-item-dialog-content .url-row {
-      display: flex;
-      gap: 8px;
-      align-items: flex-end;
-    }
-
-    .add-item-dialog-content .url-row input {
-      flex: 1;
-      min-width: 0;
-    }
-
     .add-item-dialog-content .paste-button {
-      display: flex;
-      gap: 4px;
       height: 44px;
       font-size: 16px;
     }
