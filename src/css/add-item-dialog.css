@@ -67,6 +67,9 @@
     height: 100%;
     max-height: none;
     border-radius: 0;
+    /* Actions right under the lists, not at the bottom edge, where the browser's own toolbar can cover them on a phone. */
+    justify-content: flex-start;
+    padding-bottom: calc(20px + env(safe-area-inset-bottom));
   }
   
   .add-item-dialog-content:not(:focus) {
