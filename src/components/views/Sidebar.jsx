@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react';
-import { MdPlaylistRemove, MdPlaylistAdd, MdDriveFileRenameOutline } from "react-icons/md";
+import { MdPlaylistRemove, MdPlaylistAdd, MdDriveFileRenameOutline, MdClose } from "react-icons/md";
 import '../../css/sidebar.css';
 import AddListDialog from './dialog/AddListDialog';
 import RenameListDialog from './dialog/RenameListDialog';
@@ -10,8 +10,10 @@ import { tabToApi } from '../utils/Utils';
 import { useTaskActions } from '../../state/TaskStatusContext';
 import { useIsDesktop } from '../../state/useMediaQuery';
 import { dialogPositionAt } from './dialog/dialogPosition';
+import { mediaTypeOf } from '../../config/mediaTypes';
 
-const Sidebar = ({ lists, activeList, onListChange, activeApi, addNewList, renameList, removeListInApp, waitingForSync }) => {
+// `onClose` is given only in the phone panel: it adds a close button and the name of the tab to the header.
+const Sidebar = ({ lists, activeList, onListChange, activeApi, addNewList, renameList, removeListInApp, waitingForSync, onClose }) => {
   const taskService = useTaskActions();
   
   const [isAddListDialogOpen, setIsAddListDialogOpen] = useState(false);
@@ -55,7 +57,13 @@ const Sidebar = ({ lists, activeList, onListChange, activeApi, addNewList, renam
       <div>
         <div className="sidebar-header">
           <span className="sidebar-title"><h2>Moje listy</h2></span>
+          {onClose && (
+            <button type="button" className="sidebar-close unstyled-button" aria-label="Zamknij listy" onClick={onClose}>
+              <MdClose aria-hidden="true" />
+            </button>
+          )}
         </div>
+        {onClose && <div className="sidebar-subtitle">{mediaTypeOf(activeApi)?.label}</div>}
         <hr className="divider" />
         <ul ref={listsRef}>
           {lists.map((list) => (

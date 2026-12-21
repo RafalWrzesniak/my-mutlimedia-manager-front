@@ -489,4 +489,26 @@ describe('App', () => {
       expect(await titlesSwitch()).not.toBeChecked();
     });
   });
+
+  describe('phone list panel', () => {
+    afterEach(() => vi.restoreAllMocks());
+
+    it('shows the tab name and closes with its close button', async () => {
+      vi.spyOn(window, 'matchMedia').mockImplementation(() => ({
+        matches: false,
+        addEventListener: () => {},
+        removeEventListener: () => {},
+      }));
+      mockDefaultApi(buildLists());
+      cognito.storeSession('Ala');
+      render(<App />, { wrapper: TaskStatusProvider });
+
+      await user.click(await screen.findByRole('button', { name: 'Moje listy' }));
+      const panel = await screen.findByRole('dialog', { name: 'Moje listy' });
+      expect(within(panel).getByText('Książki')).toBeInTheDocument();
+
+      await user.click(within(panel).getByRole('button', { name: 'Zamknij listy' }));
+      expect(screen.queryByRole('dialog', { name: 'Moje listy' })).not.toBeInTheDocument();
+    });
+  });
 });

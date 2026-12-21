@@ -29,10 +29,15 @@
      width: 80vw;
      border-radius: 8px;
   }
-  .add-item-dialog-overlay {
-    top: 50px;
-  }
 }
+
+  /* The phone list panel slides over the whole screen, top bar included. */
+  .mobile-left-panel-overlay {
+    position: fixed;
+    inset: 0;
+    background-color: var(--overlay);
+    z-index: 9999;
+  }
 
   .mobile-left-panel {
     position: absolute;
@@ -40,6 +45,16 @@
     left: 0;
     height: 100%;
     background-color: var(--surface-2);
+    outline: none;
+  }
+
+  .mobile-left-panel .sidebar {
+    box-sizing: border-box;
+    width: min(300px, 85vw);
+    min-width: 0;
+    height: 100%;
+    max-height: none;
+    border-radius: 0;
   }
   
   .add-item-dialog-content:not(:focus) {

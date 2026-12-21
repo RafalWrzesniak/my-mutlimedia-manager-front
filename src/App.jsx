@@ -189,8 +189,8 @@ const App = () => {
             <button type='button' className='lists-menu unstyled-button' aria-label='Moje listy' aria-expanded={isMobileSideBarOpen} onClick={() => setIsMobileSideBarOpen(currentValue => !currentValue)}>
               <AiOutlineMenu aria-hidden='true' />
             </button>
-            <Modal isOpen={isMobileSideBarOpen} onRequestClose={() => setIsMobileSideBarOpen(false)} contentLabel='Moje listy' className="mobile-left-panel" overlayClassName="add-item-dialog-overlay">
-              <Sidebar lists={tabLists} activeList={sidebarListId} onListChange={handleListChange} activeApi={activeTab} addNewList={addNewList} renameList={renameList} removeListInApp={removeList}  waitingForSync={waitingForSync}/>
+            <Modal isOpen={isMobileSideBarOpen} onRequestClose={() => setIsMobileSideBarOpen(false)} contentLabel='Moje listy' className="mobile-left-panel" overlayClassName="mobile-left-panel-overlay">
+              <Sidebar lists={tabLists} activeList={sidebarListId} onListChange={handleListChange} activeApi={activeTab} addNewList={addNewList} renameList={renameList} removeListInApp={removeList}  waitingForSync={waitingForSync} onClose={() => setIsMobileSideBarOpen(false)}/>
             </Modal>
          </div>
          }

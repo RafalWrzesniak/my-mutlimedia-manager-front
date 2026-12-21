@@ -93,6 +93,31 @@
     margin-top: 2px;
   }
 
+  .sidebar-close {
+    margin-left: auto;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 44px;
+    height: 44px;
+    margin-right: -12px;
+    font-size: 26px;
+    color: var(--text);
+    transition: color 0.5s ease;
+  }
+
+  .sidebar-close:hover,
+  .sidebar-close:active {
+    color: var(--accent);
+  }
+
+  /* Phone panel: which tab's lists these are, right under the heading. */
+  .sidebar-subtitle {
+    margin: -14px 0 16px;
+    font-size: 14px;
+    color: var(--text-muted);
+  }
+
   .sidebar-icon {
     font-size: 24px;
     transition: color 0.5s ease;
