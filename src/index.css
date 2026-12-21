@@ -223,9 +223,12 @@ body {
 .content {
   min-width: 200px;
   min-height: 0;
-  /* As many columns of at least 150px as fit; they share the leftover width. At 2560px this gives 10 columns whose 3 rows (one page of 30) fit without scrolling. */
+  /* Fixed-width columns, so covers keep their size when the details panel narrows the list (only fewer columns fit).
+     Left-aligned with the toolbar; spare width stays on the right. At 2560px this gives 10 columns whose 3 rows
+     (one page of 30) fit without scrolling. */
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  grid-template-columns: repeat(auto-fill, 158px);
+  justify-content: start;
   align-content: start;
   padding: 10px 10px 0 10px;
   /* Wider between columns: under each cover sits the info strip, which already adds vertical space. */
