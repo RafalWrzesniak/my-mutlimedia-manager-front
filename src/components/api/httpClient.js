@@ -60,13 +60,35 @@ http.interceptors.request.use(async (config) => {
   return config;
 });
 
+export const retryConfig = { delayMs: 3000 };
+const RETRYABLE_STATUSES = [502, 503, 504];
+
+function shouldRetry(error) {
+  const { config } = error;
+  if (!config || config.retried || error.code === 'ERR_CANCELED') return false;
+  if (config.method !== 'get' && !config.retryable) return false;
+  return !error.response || RETRYABLE_STATUSES.includes(error.response.status);
+}
+
+const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
 http.interceptors.response.use(
   (response) => response,
-  (error) => {
+  async (error) => {
     if (error.response?.status === 401) {
       expireSession();
       return Promise.reject(new SessionExpiredError());
     }
+    if (shouldRetry(error)) {
+      await wait(retryConfig.delayMs);
+      return http.request({ ...error.config, retried: true });
+    }
     return Promise.reject(error);
   },
 );
+
+// Text for a 429, which API Gateway returns when its request limit (throttling) is exceeded.
+export function tooManyRequestsMessage(error) {
+  if (error?.response?.status !== 429) return undefined;
+  return 'Serwer jest teraz przeciążony. Spróbuj ponownie za chwilę.';
+}

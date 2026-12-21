@@ -8,8 +8,8 @@ async function getData(url, params, signal) {
   return response.data;
 }
 
-async function postData(url, params, body = {}) {
-  const response = await http.post(url, body, { params });
+async function postData(url, params, body = {}, options = {}) {
+  const response = await http.post(url, body, { params, ...options });
   return response.data;
 }
 
@@ -21,7 +21,9 @@ async function deleteData(url, params) {
 // The backend takes the user's id, name and email from the ID token, never from the request.
 export const registerInApp = () => postData('/user/register');
 
-export const getUserListInfo = (syncRequest) => postData('/user/lists', undefined, syncRequest);
+// The first request of a session, so the one most likely to hit a cold Lambda; it only reads, so it may be repeated.
+export const getUserListInfo = (syncRequest) =>
+  postData('/user/lists', undefined, syncRequest, { retryable: true });
 
 export const sendSyncInfo = (syncInfo) => postData('/user/sync', undefined, syncInfo);
 

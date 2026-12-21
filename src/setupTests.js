@@ -1,7 +1,10 @@
 import '@testing-library/jest-dom/vitest';
 import { cleanup } from '@testing-library/react';
 import { server, requests } from './test/server';
-import { setTokenProvider } from './components/api/httpClient';
+import { retryConfig, setTokenProvider } from './components/api/httpClient';
+
+// Retries of slow requests (cold Lambda) happen immediately in tests.
+retryConfig.delayMs = 0;
 
 // App.jsx calls ReactModal.setAppElement('#root') at import time.
 const root = document.createElement('div');

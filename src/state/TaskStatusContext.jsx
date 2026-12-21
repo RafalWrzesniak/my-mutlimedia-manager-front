@@ -1,5 +1,5 @@
 import { createContext, useContext, useMemo, useState } from 'react';
-import { SessionExpiredError } from '../components/api/httpClient';
+import { SessionExpiredError, tooManyRequestsMessage } from '../components/api/httpClient';
 
 const TaskStatusContext = createContext(null);
 const TaskActionsContext = createContext(null);
@@ -14,7 +14,7 @@ export function TaskStatusProvider({ children }) {
       setError: (error, message) => {
         if (error instanceof SessionExpiredError) return;
         console.error(error);
-        setStatus({ task: message, loading: false });
+        setStatus({ task: tooManyRequestsMessage(error) ?? message, loading: false });
       },
     }),
     [],
