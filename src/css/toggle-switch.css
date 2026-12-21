@@ -53,32 +53,6 @@
   transform: translateX(14px);
 }
 
-/* Very narrow phones: the label goes under the switch, so the toolbar keeps two rows. */
-@media (max-width: 400px) {
-  .toggle-switch {
-    flex-direction: column;
-    justify-content: center;
-    gap: 3px;
-    padding: 0 6px;
-    font-size: 11px;
-  }
-
-  .toggle-switch-track {
-    width: 26px;
-    height: 14px;
-    border-radius: 7px;
-  }
-
-  .toggle-switch-knob {
-    width: 10px;
-    height: 10px;
-  }
-
-  .toggle-switch-on .toggle-switch-knob {
-    transform: translateX(12px);
-  }
-}
-
 @media (prefers-reduced-motion: reduce) {
   .toggle-switch-track,
   .toggle-switch-knob {
