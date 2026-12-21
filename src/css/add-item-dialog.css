@@ -17,7 +17,7 @@
     left: 30vh;
     width: 500px;
     background-color: var(--surface-1);
-    border-radius: 0px 8px 8px 8px;
+    border-radius: 0 var(--radius-panel) var(--radius-panel) var(--radius-panel);
     border: solid 2px var(--accent);
     padding: 20px 30px 10px 20px;
   }
@@ -29,7 +29,7 @@
      left: 4vw;
      width: 92vw;
      padding: 20px 16px 12px;
-     border-radius: 8px;
+     border-radius: var(--radius-panel);
   }
 }
 
@@ -95,7 +95,7 @@
     padding: 0 10px;
     margin-top: 6px;
     border: 2px solid var(--border);
-    border-radius: 5px;
+    border-radius: var(--radius-control);
     background-color: var(--surface-input);
     color: var(--text);
     font-size: 14px;
@@ -129,7 +129,7 @@
   .select-dropdown {
     background-color: var(--text);
     border: 1px solid var(--border);
-    border-radius: 4px;
+    border-radius: var(--radius-control);
     padding: 5px;
     width: 100%;
     box-sizing: border-box;

@@ -68,12 +68,6 @@ describe('MultimediaManagerApi', () => {
       'Do kupienia & przeczytania',
     ],
     ['renamed list name', () => api.renameListOnServer('A+B', 'l1', 'book'), 'newListName', 'A+B'],
-    [
-      'registration email',
-      () => api.registerInApp('id-1', 'Ala & Kot', 'ala+test@example.com'),
-      'email',
-      'ala+test@example.com',
-    ],
   ])('encodes the %s', async (_, call, param, expected) => {
     await call();
     expect(lastRequest().params[param]).toBe(expected);

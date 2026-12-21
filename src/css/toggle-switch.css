@@ -8,7 +8,7 @@
   color: var(--text);
   font-size: 14px;
   border: solid 2px var(--border);
-  border-radius: 5px;
+  border-radius: var(--radius-control);
   cursor: pointer;
   transition: border-color 0.5s ease, color 0.5s ease;
 }

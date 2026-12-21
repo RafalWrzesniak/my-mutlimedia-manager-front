@@ -8,7 +8,7 @@
 .finish-date-input {
   background-color: transparent;
   border: solid 2px var(--border);
-  border-radius: 5px 0px 0px 5px;
+  border-radius: var(--radius-control) 0 0 var(--radius-control);
   height: 35px;
   color: var(--text);
   cursor: pointer;
@@ -34,7 +34,7 @@
 .finish-icon {
   background-color: transparent;
   border: solid 2px var(--border);
-  border-radius: 0px 5px 5px 0px;
+  border-radius: 0 var(--radius-control) var(--radius-control) 0;
   height: 35px;
   font-size: 20px;
   padding: 0px 5px 0px 5px;
@@ -87,7 +87,7 @@
   min-width: 35px;
   padding: 0px 5px 0px 5px;
   font-size: 14px;
-  border-radius: 5px;  
+  border-radius: var(--radius-control);  
   display: flex;
   justify-content: center;
   align-items: center;  

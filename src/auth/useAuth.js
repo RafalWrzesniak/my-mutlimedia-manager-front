@@ -4,27 +4,24 @@ import { registerInApp } from '../components/api/MultimediaManagerApi';
 import { currentUser, endSession, idToken, signIn, signUp } from './cognito';
 import { useTaskActions } from '../state/TaskStatusContext';
 
-const PENDING_REGISTRATION = {
-  userId: 'registrationDataUserId',
-  username: 'registrationDataUsername',
-  email: 'registrationDataEmail',
-};
+// Only a flag is kept: the backend reads who is registering from the ID token.
+const PENDING_REGISTRATION_KEY = 'registrationPending';
+// Written by older versions (they also stored the user's id, name and email); still honoured, then removed.
+const LEGACY_REGISTRATION_KEYS = ['registrationDataUserId', 'registrationDataUsername', 'registrationDataEmail'];
 
-function pendingRegistration() {
-  const userId = localStorage.getItem(PENDING_REGISTRATION.userId);
-  const username = localStorage.getItem(PENDING_REGISTRATION.username);
-  const email = localStorage.getItem(PENDING_REGISTRATION.email);
-  return userId && username && email ? { userId, username, email } : undefined;
+function isRegistrationPending() {
+  return (
+    localStorage.getItem(PENDING_REGISTRATION_KEY) === 'true' ||
+    localStorage.getItem(LEGACY_REGISTRATION_KEYS[0]) !== null
+  );
 }
 
-function savePendingRegistration({ userId, username, email }) {
-  localStorage.setItem(PENDING_REGISTRATION.userId, userId);
-  localStorage.setItem(PENDING_REGISTRATION.username, username);
-  localStorage.setItem(PENDING_REGISTRATION.email, email);
+function markRegistrationPending() {
+  localStorage.setItem(PENDING_REGISTRATION_KEY, 'true');
 }
 
 function clearPendingRegistration() {
-  Object.values(PENDING_REGISTRATION).forEach((key) => localStorage.removeItem(key));
+  [PENDING_REGISTRATION_KEY, ...LEGACY_REGISTRATION_KEYS].forEach((key) => localStorage.removeItem(key));
 }
 
 const LEGACY_TOKEN_KEY = 'authorizationBearer';
@@ -37,11 +34,10 @@ export function useAuth({ onLoggedIn, onSessionExpired: onExpired }) {
   const startSession = async (signedInUser) => {
     setTokenProvider(idToken);
 
-    const registration = pendingRegistration();
-    if (registration) {
+    if (isRegistrationPending()) {
       taskService.setTask('Inicjalizuje konto...', true);
       try {
-        await registerInApp(registration.userId, registration.username, registration.email);
+        await registerInApp();
       } catch (error) {
         setTokenProvider(undefined);
         await endSession().catch(() => {});
@@ -78,8 +74,8 @@ export function useAuth({ onLoggedIn, onSessionExpired: onExpired }) {
   };
 
   const register = async (username, email, password) => {
-    const { userId } = await signUp(username, email, password);
-    savePendingRegistration({ userId, username, email });
+    await signUp(username, email, password);
+    markRegistrationPending();
   };
 
   return {

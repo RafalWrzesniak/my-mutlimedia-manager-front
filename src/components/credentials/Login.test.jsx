@@ -109,12 +109,10 @@ describe('Login', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Zaloguj' }));
 
     await vi.waitFor(() => expect(onSuccessfulLogin).toHaveBeenCalledWith('Alicja'));
-    expect(requestsTo('POST', '/user/register')[0].params).toEqual({
-      username: 'sub-1',
-      preferredUsername: 'Alicja',
-      email: 'ala@example.com',
-    });
-    expect(localStorage.getItem('registrationDataUserId')).toBeNull();
+    // The backend takes the identity from the ID token: nothing about the user is sent or kept on the device.
+    expect(requestsTo('POST', '/user/register')[0].params).toEqual({});
+    expect(localStorage.getItem('registrationPending')).toBeNull();
+    expect(localStorage.getItem('registrationDataEmail')).toBeNull();
   });
 
   it('does not continue when the app registration fails and retries on the next login', async () => {
@@ -134,7 +132,27 @@ describe('Login', () => {
     expect(onSuccessfulLogin).not.toHaveBeenCalled();
     expect(cognito.signOut).toHaveBeenCalled();
     expect(screen.getByRole('heading', { name: 'Logowanie' })).toBeInTheDocument();
-    expect(localStorage.getItem('registrationDataUserId')).toBe('sub-1');
+    expect(localStorage.getItem('registrationPending')).toBe('true');
+  });
+
+  it('finishes a registration started by an older version and removes its stored data', async () => {
+    localStorage.setItem('registrationDataUserId', 'sub-1');
+    localStorage.setItem('registrationDataUsername', 'Alicja');
+    localStorage.setItem('registrationDataEmail', 'ala@example.com');
+    cognito.nextUser = 'Alicja';
+    server.use(http.post(`${API}/user/register`, () => HttpResponse.json({})));
+    const onSuccessfulLogin = vi.fn();
+    render(<LoginWithAuth onLoggedIn={onSuccessfulLogin} />, { wrapper: TaskStatusProvider });
+
+    await userEvent.type(await screen.findByLabelText('Adres email'), 'ala@example.com');
+    await userEvent.type(screen.getByLabelText('Hasło'), 'Secret1!');
+    await userEvent.click(screen.getByRole('button', { name: 'Zaloguj' }));
+
+    await vi.waitFor(() => expect(onSuccessfulLogin).toHaveBeenCalledWith('Alicja'));
+    expect(requestsTo('POST', '/user/register')).toHaveLength(1);
+    expect(localStorage.getItem('registrationDataUserId')).toBeNull();
+    expect(localStorage.getItem('registrationDataUsername')).toBeNull();
+    expect(localStorage.getItem('registrationDataEmail')).toBeNull();
   });
 
   it('shows and hides the password', async () => {

@@ -8,7 +8,7 @@
     font-size: 14px;
     color: var(--text);
     border: solid 2px var(--border);
-    border-radius: 5px;
+    border-radius: var(--radius-control);
     cursor: pointer;
     transition: border-color 0.5s ease, color 0.5s ease;
   }
@@ -40,7 +40,7 @@
     font-size: 14px;
     color: var(--text);
     border: solid 2px var(--border);
-    border-radius: 5px;
+    border-radius: var(--radius-control);
     cursor: pointer;
     transition: border-color 0.5s ease, color 0.5s ease;
   }
@@ -71,7 +71,7 @@
     font-size: 14px;
     color: var(--selected);
     border-width: 2px;
-    border-radius: 5px;
+    border-radius: var(--radius-control);
     border-color: var(--selected);
     cursor: pointer;
     margin-right: 10px;
@@ -94,7 +94,7 @@
     font-size: 14px;
     color: var(--text);
     border: solid 2px var(--border);
-    border-radius: 5px;
+    border-radius: var(--radius-control);
     cursor: pointer;
     transition: border-color 0.5s ease, color 0.5s ease;
   }  

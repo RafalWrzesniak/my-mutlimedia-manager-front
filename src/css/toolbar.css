@@ -110,7 +110,7 @@
     height: 38px;
     width: min-content;
     border: solid 2px var(--border);
-    border-radius: 0 5px 5px 0;
+    border-radius: 0 var(--radius-control) var(--radius-control) 0;
     margin-left: -2px;
     font-size: 14px;
     outline: none;
@@ -126,7 +126,7 @@
     padding: 5px;
     background-color: var(--surface-1);
     border: solid 2px var(--border);
-    border-radius: 5px 0 0 5px;
+    border-radius: var(--radius-control) 0 0 var(--radius-control);
     outline: none;
     width: 160px;
     height: 38px;

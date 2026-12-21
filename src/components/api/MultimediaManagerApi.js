@@ -18,8 +18,8 @@ async function deleteData(url, params) {
   return response.data;
 }
 
-export const registerInApp = (userId, preferredUsername, email) =>
-  postData('/user/register', { username: userId, preferredUsername, email });
+// The backend takes the user's id, name and email from the ID token, never from the request.
+export const registerInApp = () => postData('/user/register');
 
 export const getUserListInfo = (syncRequest) => postData('/user/lists', undefined, syncRequest);
 

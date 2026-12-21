@@ -6,7 +6,7 @@
     background-color: transparent;
     cursor: pointer;
     border: 3px solid var(--surface-2);
-    border-radius: 3px;
+    border-radius: var(--radius-control);
     transition: border-color 0.5s ease;
     margin-bottom: 2px;
   }
@@ -92,7 +92,7 @@
     text-align: center;
     margin-top: 1px;
     background-color: var(--surface-2);
-    border-radius: 3px;
+    border-radius: var(--radius-control);
   }
 
   
@@ -142,7 +142,7 @@
     }
 
     .item-title {
-      font-size: 13px;
+      font-size: 12px;
     }
 
     .item-finished-icon {
