@@ -9,7 +9,7 @@ import Content from './components/views/Content';
 import Paginator from './components/views/Paginator';
 import { getUserListInfo } from './components/api/MultimediaManagerApi';
 import { tabToApi } from './components/utils/Utils';
-import { useIsDesktop } from './state/useMediaQuery';
+import { useHasListDrawer, useIsDesktop } from './state/useMediaQuery';
 import { useCloseOnBack } from './state/useCloseOnBack';
 import { COLORS } from './config/colors';
 import InitLoader from './components/utils/InitLoader';
@@ -41,6 +41,7 @@ const App = () => {
   const [showTitle, setShowTitle] = useState(() => localStorage.getItem('savedShowTitle') !== 'false');
 
   const isDesktop = useIsDesktop();
+  const hasListDrawer = useHasListDrawer();
   const taskService = useTaskActions();
   const taskStatus = useTaskStatus();
   const synchronizationService = SynchronizationService();
@@ -184,7 +185,7 @@ const App = () => {
   return (
     <div className="app">
       <div className='top-menu'>
-        {!isDesktop && isLoggedIn &&
+        {hasListDrawer && isLoggedIn &&
           <div>
             <button type='button' className='lists-menu unstyled-button' aria-label='Moje listy' aria-expanded={isMobileSideBarOpen} onClick={() => setIsMobileSideBarOpen(currentValue => !currentValue)}>
               <AiOutlineMenu aria-hidden='true' />
@@ -219,7 +220,7 @@ const App = () => {
       {(isLoggedIn) && (
       <div className="container">
         <InitLoader loading={initLoading} />
-        {isDesktop &&
+        {!hasListDrawer &&
           <Sidebar lists={tabLists} activeList={sidebarListId} onListChange={handleListChange} activeApi={activeTab} addNewList={addNewList} renameList={renameList} removeListInApp={removeList} waitingForSync={waitingForSync} />
         }
         <div className='content-with-menu'>

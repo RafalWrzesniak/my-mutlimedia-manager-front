@@ -494,8 +494,9 @@ describe('App', () => {
     afterEach(() => vi.restoreAllMocks());
 
     it('shows the tab name and closes with its close button', async () => {
-      vi.spyOn(window, 'matchMedia').mockImplementation(() => ({
-        matches: false,
+      // A phone: narrower than every min-width, within every max-width.
+      vi.spyOn(window, 'matchMedia').mockImplementation((query) => ({
+        matches: query.includes('max-width'),
         addEventListener: () => {},
         removeEventListener: () => {},
       }));

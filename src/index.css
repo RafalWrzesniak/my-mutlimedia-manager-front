@@ -68,6 +68,18 @@
   align-items: center;
 }
 
+/* The refresh icon drops the usual button-icon offsets, so it sits on the same line as the user icon and name. */
+.user-menu .regular-button-icon-only {
+  display: flex;
+  align-items: center;
+  padding: 5px;
+}
+
+.user-menu .button-icon {
+  display: flex;
+  margin: 0;
+}
+
 .icon-user-menu {
   margin-right: 5px;
   color: var(--selected)
@@ -131,6 +143,7 @@ textarea {
 }
 
 body {
+  margin: 0;
   font-family: 'Roboto', serif;
   background-color: var(--surface-page);
   color: var(--text);
@@ -149,7 +162,7 @@ body {
 @media (max-width: 600px) {
   .content-with-toolbar {
     border-radius: 0 0 15px 15px;
-    padding: 10px 2vw 10px 4vw;
+    padding: 10px 4px;
   }
 }
 
@@ -183,14 +196,12 @@ body {
   }
 }
 
+/* Phones: the list fills the screen under the top bar, with a small gap at the bottom; no page scroll. */
 @media (max-width: 600px) {
   .container {
-    margin-top: 60px;
-    margin-left: -8px;
-    margin-right: 0;
-    width: 100vw;
-    max-height: 95vh;
-    height: 93vh;
+    margin: 60px 0 0;
+    height: calc(100vh - 68px);
+    height: calc(100dvh - 68px);
   }
 }
 
@@ -241,9 +252,15 @@ body {
 }
 
 
+/* Tablets: a narrower gap fits one more column of covers (4 at 768px). */
+@media (min-width: 601px) and (max-width: 1023px) {
+  .content {
+    column-gap: 24px;
+  }
+}
+
 @media (max-width: 600px) {
   .content {
-    max-height: 77%;
     grid-template-columns: repeat(auto-fill, minmax(96px, 1fr));
     gap: 12px;
   }

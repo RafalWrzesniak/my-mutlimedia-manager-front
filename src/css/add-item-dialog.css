@@ -24,9 +24,11 @@
 
 @media (max-width: 600px) {
   .add-item-dialog-content {
+     box-sizing: border-box;
      top: 5vh;
-     left: 2vw;
-     width: 80vw;
+     left: 4vw;
+     width: 92vw;
+     padding: 20px 16px 12px;
      border-radius: 8px;
   }
 }
@@ -46,6 +48,16 @@
     height: 100%;
     background-color: var(--surface-2);
     outline: none;
+  }
+
+  .mobile-left-panel .sidebar-menu {
+    justify-content: center;
+    margin-left: 0;
+  }
+
+  /* A hidden action takes no room here, so the visible ones stay centered. */
+  .mobile-left-panel .sidebar-menu button:disabled {
+    display: none;
   }
 
   .mobile-left-panel .sidebar {
@@ -141,4 +153,29 @@
   .dialog-error {
     margin: 0 0 10px;
     color: var(--danger);
+  }
+
+  /* Phones: fields at 16px (smaller text makes iOS Safari zoom in on focus) and 44px high touch targets;
+     the buttons share one row across the whole width. */
+  @media (max-width: 600px) {
+    .add-item-dialog-content input,
+    .add-item-dialog-content select {
+      height: 44px;
+      font-size: 16px;
+    }
+
+    .add-item-dialog-content select {
+      width: 100%;
+    }
+
+    .add-item-dialog-content .horizontal-container-right {
+      padding: 20px 0 4px;
+    }
+
+    .add-item-dialog-content .horizontal-container-right button {
+      flex: 1;
+      justify-content: center;
+      height: 44px;
+      font-size: 16px;
+    }
   }

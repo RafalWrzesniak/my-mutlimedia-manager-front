@@ -162,3 +162,20 @@
       min-width: 260px;
     }
   }
+
+  /* Tablets: the details slide over the list from the right, so the covers underneath keep their columns. */
+  @media (min-width: 601px) and (max-width: 1023px) {
+    .detailed-window {
+      position: fixed;
+      top: 50px;
+      right: 0;
+      bottom: 0;
+      z-index: 10;
+      box-sizing: border-box;
+      width: 360px;
+      max-width: 90vw;
+      margin-top: 0;
+      border-radius: 15px 0 0 0;
+      box-shadow: -8px 0 24px rgba(0, 0, 0, 0.5);
+    }
+  }

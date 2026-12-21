@@ -12,7 +12,8 @@
     display: contents;
   }
 
-  .filters-toggle {
+  /* Scoped to .toolbar so it wins over .regular-button { display: flex } whatever order the CSS files load in. */
+  .toolbar .filters-toggle {
     display: none;
   }
 

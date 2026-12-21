@@ -178,9 +178,10 @@
   }
 
   @media (min-width: 601px) and (max-width: 1200px) {
+    /* Still wide enough for "Dodaj", "Edytuj" and "Usuń" in one row. */
     .sidebar {
-      min-width: 180px;
-      width: 180px;
+      min-width: 210px;
+      width: 210px;
       padding-left: 14px;
       padding-right: 14px;
     }
