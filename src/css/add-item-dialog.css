@@ -50,11 +50,23 @@
     outline: none;
   }
 
+  /* In the panel the list actions keep their frames, so they read as buttons on a touch screen. */
   .mobile-left-panel .sidebar-menu {
-    justify-content: center;
-    margin-left: 0;
+    gap: 8px;
   }
 
+  .mobile-left-panel .sidebar-menu button {
+    height: 40px;
+    font-size: 14px;
+  }
+
+  .mobile-left-panel .sidebar-menu button:not(:hover) {
+    border-color: var(--border);
+  }
+
+  .mobile-left-panel .sidebar-menu button:disabled {
+    border-color: var(--disabled-border);
+  }
 
   .mobile-left-panel .sidebar {
     box-sizing: border-box;
