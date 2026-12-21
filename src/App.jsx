@@ -37,7 +37,7 @@ const App = () => {
   const [isMobileSideBarOpen, setIsMobileSideBarOpen] = useState(false);
   const [initLoading, setInitLoading] = useState(true);
   const [waitingForSync, setWaitingForSync] = useState(true);
-  const [showTitle, setShowTitle] = useState(() => localStorage.getItem('savedShowTitle') === 'true');
+  const [showTitle, setShowTitle] = useState(() => localStorage.getItem('savedShowTitle') !== 'false');
 
   const isDesktop = useIsDesktop();
   const taskService = useTaskActions();

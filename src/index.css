@@ -244,7 +244,7 @@ body {
 @media (max-width: 600px) {
   .content {
     max-height: 77%;
-    grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+    grid-template-columns: repeat(auto-fill, minmax(96px, 1fr));
     gap: 12px;
   }
 }

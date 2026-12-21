@@ -133,3 +133,30 @@
   .item-info-placeholder {
     visibility: hidden;
   }
+
+  /* Phones show three narrow columns: smaller text and margins, so a date or "120 godzin" fits under the cover. */
+  @media (max-width: 600px) {
+    .item-overlay,
+    .item-overlay-static {
+      padding: 6px;
+    }
+
+    .item-title {
+      font-size: 13px;
+    }
+
+    .item-finished-icon {
+      margin: 0 4px 0 3px;
+      font-size: 14px;
+    }
+
+    .item-finished-on {
+      font-size: 12px;
+    }
+
+    .serial-info,
+    .serial-info-active {
+      font-size: 12px;
+      padding: 5px 8px 6px 6px;
+    }
+  }

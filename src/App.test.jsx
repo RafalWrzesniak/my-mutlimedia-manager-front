@@ -471,4 +471,22 @@ describe('App', () => {
       });
     });
   });
+
+  describe('titles switch default', () => {
+    async function titlesSwitch() {
+      mockDefaultApi(buildLists());
+      cognito.storeSession('Ala');
+      render(<App />, { wrapper: TaskStatusProvider });
+      return screen.findByRole('switch', { name: 'Tytuły' });
+    }
+
+    it('shows titles when nothing is saved', async () => {
+      expect(await titlesSwitch()).toBeChecked();
+    });
+
+    it('keeps titles off when the user turned them off', async () => {
+      localStorage.setItem('savedShowTitle', 'false');
+      expect(await titlesSwitch()).not.toBeChecked();
+    });
+  });
 });
