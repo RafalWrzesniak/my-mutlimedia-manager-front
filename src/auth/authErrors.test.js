@@ -8,8 +8,8 @@ const WEAK = /Hasło zbyt proste/;
 
 describe('authErrorMessage', () => {
   it.each([
-    ['NotAuthorizedException', 'Incorrect username or password.', 'Niepoprawny login lub hasło dla użytkownika: ala@example.com', ['password']],
-    ['UserNotFoundException', 'User does not exist.', 'Nie znaleziono użytkownika z mailem: ala@example.com', ['password']],
+    ['NotAuthorizedException', 'Incorrect username or password.', 'Niepoprawny email lub hasło', ['password']],
+    ['UserNotFoundException', 'User does not exist.', 'Niepoprawny email lub hasło', ['password']],
     ['UsernameExistsException', 'An account with the given email already exists.', 'Ten adres email jest już zajęty', ['email']],
     ['InvalidParameterException', 'Invalid email address format.', 'Nieprawidłowy adres email', ['email']],
     ['InvalidParameterException', 'Missing required parameter USERNAME', 'Podaj adres email do zalogowania', []],
@@ -18,7 +18,7 @@ describe('authErrorMessage', () => {
     ['TooManyRequestsException', 'Rate exceeded', /Zbyt wiele prób/, ['password']],
     ['NetworkError', 'Failed to fetch', /Brak połączenia/, []],
   ])('translates %s (%s)', (name, message, text, clear) => {
-    const result = authErrorMessage(cognitoError(name, message), { email: 'ala@example.com' });
+    const result = authErrorMessage(cognitoError(name, message));
     expect(result.text).toMatch(text);
     expect(result.clear).toEqual(clear);
   });

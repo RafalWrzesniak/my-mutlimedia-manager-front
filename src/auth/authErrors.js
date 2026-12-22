@@ -1,6 +1,6 @@
 const WEAK_PASSWORD = 'Hasło zbyt proste. Minimum 8 znaków, cyfra, mała i duża litera oraz znak specjalny są wymagane';
 
-export function authErrorMessage(error, { email = '' } = {}) {
+export function authErrorMessage(error) {
   const message = error?.message ?? '';
   switch (error?.name) {
     case 'InvalidPasswordException':
@@ -14,10 +14,10 @@ export function authErrorMessage(error, { email = '' } = {}) {
       return { text: 'Podaj hasło', clear: [] };
     case 'UsernameExistsException':
       return { text: 'Ten adres email jest już zajęty', clear: ['email'] };
+    // One message for both, so the form does not tell whether an account with this email exists.
     case 'UserNotFoundException':
-      return { text: `Nie znaleziono użytkownika z mailem: ${email}`, clear: ['password'] };
     case 'NotAuthorizedException':
-      return { text: `Niepoprawny login lub hasło dla użytkownika: ${email}`, clear: ['password'] };
+      return { text: 'Niepoprawny email lub hasło', clear: ['password'] };
     case 'UserNotConfirmedException':
       return { text: 'Konto nie jest jeszcze zweryfikowane. Kliknij link w wysłanym mailu.', clear: ['password'] };
     case 'TooManyRequestsException':

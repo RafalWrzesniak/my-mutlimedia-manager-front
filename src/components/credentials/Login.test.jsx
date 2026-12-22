@@ -48,7 +48,7 @@ describe('Login', () => {
     await userEvent.type(screen.getByLabelText('Hasło'), 'x');
     await userEvent.click(screen.getByRole('button', { name: 'Zaloguj' }));
 
-    expect(await screen.findByText('Niepoprawny login lub hasło dla użytkownika: ala@example.com')).toBeInTheDocument();
+    expect(await screen.findByText('Niepoprawny email lub hasło')).toBeInTheDocument();
     expect(screen.getByLabelText('Adres email')).toHaveValue('ala@example.com');
     expect(screen.getByLabelText('Hasło')).toHaveValue('');
   });

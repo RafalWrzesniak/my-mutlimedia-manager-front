@@ -87,7 +87,7 @@ const Login = ({ onLogIn, onRegister }) => {
 
   const handleError = (error) => {
     setFieldErrors({});
-    const { text, clear } = authErrorMessage(error, { email: isRegistering ? email : username });
+    const { text, clear } = authErrorMessage(error);
     if (clear.includes('password')) {
       setPassword('');
       setRepeatedPassword('');
