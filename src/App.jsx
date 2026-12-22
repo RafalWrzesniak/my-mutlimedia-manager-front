@@ -217,13 +217,13 @@ const App = () => {
                 <RingLoader color={COLORS.accent} size={20} />
               </div>
           }
-          {isDesktop ? 'My Multimedia Manager' : activeList?.name}
+          {isDesktop ? 'My Multimedia Manager' : activeList && <span className='logo-text'>{activeList.name}</span>}
         </button>
         {isDesktop && <TaskServiceDisplay loading={taskStatus.loading} task={taskStatus.task} />}
         <div className='user-menu'>
           {isLoggedIn && (
             <div className='user-name'>
-              <CgProfile className='icon-user-menu' aria-hidden='true'/>
+              {isDesktop && <CgProfile className='icon-user-menu' aria-hidden='true'/>}
               {isDesktop ? username : ''}
             </div>
           )}

@@ -59,10 +59,27 @@
 }
 
 .task-display {
+  position: absolute;
+  top: 0;
+  left: 50%;
+  transform: translateX(-50%);
+  height: 100%;
   display: flex;
   align-items: center;
-  gap: 15px;
-  margin-left: -150px;
+  max-width: calc(100% - 600px);
+}
+
+.task-display .small-loader,
+.task-display .small-loader-visible {
+  position: absolute;
+  right: 100%;
+  margin-right: 15px;
+}
+
+.displayed-task-text {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
 }
 
 .user-menu {
@@ -120,6 +137,17 @@
     max-width: max-content;
     width: max-content;
     gap: 10px;
+  }
+
+  .logo-placement:not(:has(.logo-text)) {
+    position: absolute;
+    left: 50%;
+    transform: translateX(-50%);
+    margin-left: 0;
+  }
+
+  .logo-placement:not(:has(.logo-text)) .logo {
+    margin-right: 0;
   }
 }
 
