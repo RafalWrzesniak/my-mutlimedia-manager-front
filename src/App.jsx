@@ -24,7 +24,7 @@ import { CgProfile } from 'react-icons/cg';
 import { AiOutlineMenu } from "react-icons/ai";
 import Modal from 'react-modal';
 import {RingLoader} from "react-spinners";
-import { MdRefresh } from "react-icons/md";
+import { MdLogout, MdRefresh } from "react-icons/md";
 import RegularButton from './components/basic/RegularButton';
 
 const DetailedWindow = lazy(() => import('./components/views/detailed/DetailedWindow'));
@@ -53,8 +53,18 @@ const App = () => {
   });
   const { activeTab, tabLists, activeList } = view;
 
-  const { isRestoring, isLoggedIn, username, logIn, register } = useAuth({
+  const { isRestoring, isLoggedIn, username, logIn, logOut, register } = useAuth({
     onLoggedIn: () => fetchInitialData(),
+    onLoggedOut: () => {
+      synchronizationService.clearLocalData();
+      userLists.loadLists([]);
+      setActiveItem(undefined);
+      setIsDialogOpen(false);
+      setIsMobileSideBarOpen(false);
+      setInitLoading(true);
+      setWaitingForSync(true);
+      taskService.setTask('Wylogowano');
+    },
     onSessionExpired: () => {
       setActiveItem(undefined);
       taskService.setTask('Sesja wygasła, zaloguj się ponownie');
@@ -207,13 +217,14 @@ const App = () => {
         </button>
         {isDesktop && <TaskServiceDisplay loading={taskStatus.loading} task={taskStatus.task} />}
         <div className='user-menu'>
-          {isLoggedIn && <RegularButton label='Odśwież listy' icon={<MdRefresh />} extraStyle={'icon-only'} onClick={refreshListsInApp} />}
           {isLoggedIn && (
             <div className='user-name'>
               <CgProfile className='icon-user-menu' aria-hidden='true'/>
               {isDesktop ? username : ''}
             </div>
           )}
+          {isLoggedIn && <RegularButton label='Odśwież listy' icon={<MdRefresh />} extraStyle={'icon-only'} onClick={refreshListsInApp} />}
+          {isLoggedIn && <RegularButton label='Wyloguj' icon={<MdLogout />} extraStyle={'icon-only'} onClick={logOut} />}
         </div>
       </div>
       {!isLoggedIn && !isRestoring && <Login onLogIn={logIn} onRegister={register} />}

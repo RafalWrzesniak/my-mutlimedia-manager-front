@@ -7,7 +7,7 @@ const RegularButton = ({ text, label, icon, onClick, disabled, isActive, extraSt
             type={type}
             onClick={onClick}
             aria-label={label}
-            title={label}
+            data-tooltip={label}
             aria-pressed={isActive === undefined ? undefined : isActive}
             className={`regular-button${extraStyle ? `-${extraStyle}` : ""}${isActive ? "-actived" : ""}${danger ? " button-danger" : ""}`}
             disabled={disabled}>

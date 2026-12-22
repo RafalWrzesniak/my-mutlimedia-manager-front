@@ -162,3 +162,42 @@
     color: var(--text-on-accent);
     background-color: var(--danger);
   }
+
+  /* Own tooltip instead of the native title, which the browser shows only after about a second. */
+  [data-tooltip] {
+    position: relative;
+  }
+
+  [data-tooltip]::after {
+    content: attr(data-tooltip);
+    position: absolute;
+    top: 100%;
+    left: 50%;
+    transform: translateX(-50%);
+    margin-top: 6px;
+    padding: 4px 8px;
+    white-space: nowrap;
+    font-size: var(--font-meta);
+    color: var(--text);
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-control);
+    pointer-events: none;
+    z-index: 100;
+    opacity: 0;
+    visibility: hidden;
+    transition: opacity 0.1s ease, visibility 0.1s;
+  }
+
+  @media (hover: hover) {
+    [data-tooltip]:hover::after {
+      opacity: 1;
+      visibility: visible;
+      transition-delay: 0.3s;
+    }
+  }
+
+  [data-tooltip]:focus-visible::after {
+    opacity: 1;
+    visibility: visible;
+  }

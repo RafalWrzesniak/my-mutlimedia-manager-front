@@ -26,7 +26,7 @@ function clearPendingRegistration() {
 
 const LEGACY_TOKEN_KEY = 'authorizationBearer';
 
-export function useAuth({ onLoggedIn, onSessionExpired: onExpired }) {
+export function useAuth({ onLoggedIn, onLoggedOut, onSessionExpired: onExpired }) {
   const taskService = useTaskActions();
   const [user, setUser] = useState(null);
   const [isRestoring, setIsRestoring] = useState(true);
@@ -78,11 +78,21 @@ export function useAuth({ onLoggedIn, onSessionExpired: onExpired }) {
     markRegistrationPending();
   };
 
+  const logOut = async () => {
+    setTokenProvider(undefined);
+    setUser(null);
+    clearPendingRegistration();
+    localStorage.removeItem(LEGACY_TOKEN_KEY);
+    onLoggedOut?.();
+    await endSession().catch((error) => console.error('Nie udało się zakończyć sesji Cognito:', error));
+  };
+
   return {
     isRestoring,
     isLoggedIn: user !== null,
     username: user?.name ?? '',
     logIn,
+    logOut,
     register,
   };
 }

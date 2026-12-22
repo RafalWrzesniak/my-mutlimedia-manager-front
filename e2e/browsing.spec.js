@@ -93,3 +93,20 @@ test('returns to the login form when the session cannot be refreshed', async ({ 
   await page.reload();
   await expect(page.getByRole('heading', { name: 'Logowanie' })).toBeVisible();
 });
+
+// Revoking the refresh token (RevokeToken) is done by the Cognito library, and only for real tokens
+// that carry `origin_jti`; the fake tokens do not, so it is not checked here.
+test('logs out and leaves no user data on the device', async ({ page }) => {
+  await login(page);
+
+  await page.getByRole('button', { name: 'Wyloguj' }).click();
+
+  await expect(page.getByRole('heading', { name: 'Logowanie' })).toBeVisible();
+  await expect(page.getByText(TEST_USER.preferredUsername)).toHaveCount(0);
+  // Neither our cached lists nor the library's tokens are left behind.
+  expect(await page.evaluate(() => Object.keys(localStorage).filter((key) => key !== 'savedShowTitle'))).toEqual([]);
+
+  // Not signed in again after a reload.
+  await page.reload();
+  await expect(page.getByRole('heading', { name: 'Logowanie' })).toBeVisible();
+});

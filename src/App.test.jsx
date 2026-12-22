@@ -69,6 +69,46 @@ describe('App', () => {
     expect(cognito.signIn).not.toHaveBeenCalled();
   });
 
+  describe('logging out', () => {
+    it('ends the Cognito session, shows the login form and removes the user data from the device', async () => {
+      localStorage.setItem('savedShowTitle', 'false');
+      await loginAndLoad();
+      localStorage.setItem('registrationPending', 'true');
+      localStorage.setItem('authorizationBearer', 'old-token');
+      expect(syncedLists()).not.toBeNull();
+
+      await user.click(screen.getByRole('button', { name: 'Wyloguj' }));
+
+      expect(await screen.findByRole('heading', { name: 'Logowanie' })).toBeInTheDocument();
+      expect(cognito.signOut).toHaveBeenCalledTimes(1);
+      expect(screen.queryByText('Ala')).not.toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: 'Wyloguj' })).not.toBeInTheDocument();
+      expect(screen.getByText('Wylogowano')).toBeInTheDocument();
+      for (const key of ['allUserLists', 'syncTimestamp', 'syncLastModifiedLists', 'registrationPending', 'authorizationBearer']) {
+        expect(localStorage.getItem(key)).toBeNull();
+      }
+      // A display preference, not the user's data.
+      expect(localStorage.getItem('savedShowTitle')).toBe('false');
+    });
+
+    it('does not show or send the previous user lists to the next user', async () => {
+      await loginAndLoad();
+      await user.click(screen.getByRole('button', { name: 'Wyloguj' }));
+      await screen.findByRole('heading', { name: 'Logowanie' });
+
+      cognito.nextUser = 'Ola';
+      mockDefaultApi(buildLists().slice(0, 1));
+      await user.type(screen.getByLabelText('Adres email'), 'ola@example.com');
+      await user.type(screen.getByLabelText('Hasło'), 'Secret1!');
+      await user.click(screen.getByRole('button', { name: 'Zaloguj' }));
+
+      expect(await screen.findByText('Ola')).toBeInTheDocument();
+      const lastSync = requestsTo('POST', '/user/lists').at(-1).body;
+      expect(lastSync.syncInfo.syncTimestamp).toBeNull();
+      expect(lastSync.currentLists).toEqual({ bookLists: [], movieLists: [], gameLists: [] });
+    });
+  });
+
   describe('after login', () => {
     it('loads the lists and shows the first page of the first book list', async () => {
       await loginAndLoad();
