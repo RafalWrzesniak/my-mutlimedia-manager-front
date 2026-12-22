@@ -11,7 +11,7 @@ const InitLoader = ({ loading }) => {
             return undefined;
         }
         const interval = setInterval(() => {
-            setProgress(prevProgress => (prevProgress < 120 ? prevProgress + 1 : 120));
+            setProgress(prevProgress => (prevProgress < 100 ? prevProgress + 1 : 0));
         }, 120);
         return () => {
             clearInterval(interval);
@@ -24,8 +24,8 @@ const InitLoader = ({ loading }) => {
             <RingLoader color={COLORS.accent} loading={loading} size={130} />
             {/* Plain progress bar: @ramonak/react-progress-bar crashed the app under Vite (nested CommonJS default export). */}
             <div className="init-progress" role="progressbar" aria-label="Ładowanie" aria-valuemin={0} aria-valuemax={100}
-                 aria-valuenow={Math.min(progress, 100)}>
-                <div className="init-progress-fill" style={{ width: `${Math.min(progress, 100)}%` }} />
+                 aria-valuenow={progress}>
+                <div className="init-progress-fill" style={{ width: `${progress}%`, transition: progress === 0 ? 'none' : undefined }} />
             </div>
         </div>
     );
