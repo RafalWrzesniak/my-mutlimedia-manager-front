@@ -5,7 +5,7 @@ let session;
 
 function tokensOf(current) {
   return {
-    idToken: { payload: { preferred_username: current.name }, toString: () => current.token },
+    idToken: { payload: { sub: `sub-${current.name}`, preferred_username: current.name }, toString: () => current.token },
   };
 }
 

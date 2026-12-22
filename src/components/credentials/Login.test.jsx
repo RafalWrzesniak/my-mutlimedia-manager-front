@@ -36,7 +36,7 @@ describe('Login', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Zaloguj' }));
 
     expect(cognito.signIn).toHaveBeenCalledWith({ username: 'ala@example.com', password: 'Secret1!' });
-    await vi.waitFor(() => expect(onSuccessfulLogin).toHaveBeenCalledWith('Ala'));
+    await vi.waitFor(() => expect(onSuccessfulLogin).toHaveBeenCalledWith({ id: 'sub-Ala', name: 'Ala' }));
     expect(screen.getByText('Zalogowano: Ala')).toBeInTheDocument();
   });
 
@@ -108,7 +108,7 @@ describe('Login', () => {
     await userEvent.type(screen.getByLabelText('Hasło'), 'Secret1!');
     await userEvent.click(screen.getByRole('button', { name: 'Zaloguj' }));
 
-    await vi.waitFor(() => expect(onSuccessfulLogin).toHaveBeenCalledWith('Alicja'));
+    await vi.waitFor(() => expect(onSuccessfulLogin).toHaveBeenCalledWith({ id: 'sub-Alicja', name: 'Alicja' }));
     // The backend takes the identity from the ID token: nothing about the user is sent or kept on the device.
     expect(requestsTo('POST', '/user/register')[0].params).toEqual({});
     expect(localStorage.getItem('registrationPending')).toBeNull();
@@ -148,7 +148,7 @@ describe('Login', () => {
     await userEvent.type(screen.getByLabelText('Hasło'), 'Secret1!');
     await userEvent.click(screen.getByRole('button', { name: 'Zaloguj' }));
 
-    await vi.waitFor(() => expect(onSuccessfulLogin).toHaveBeenCalledWith('Alicja'));
+    await vi.waitFor(() => expect(onSuccessfulLogin).toHaveBeenCalledWith({ id: 'sub-Alicja', name: 'Alicja' }));
     expect(requestsTo('POST', '/user/register')).toHaveLength(1);
     expect(localStorage.getItem('registrationDataUserId')).toBeNull();
     expect(localStorage.getItem('registrationDataUsername')).toBeNull();

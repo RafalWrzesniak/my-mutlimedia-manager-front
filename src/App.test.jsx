@@ -84,7 +84,7 @@ describe('App', () => {
       expect(screen.queryByText('Ala')).not.toBeInTheDocument();
       expect(screen.queryByRole('button', { name: 'Wyloguj' })).not.toBeInTheDocument();
       expect(screen.getByText('Wylogowano')).toBeInTheDocument();
-      for (const key of ['allUserLists', 'syncTimestamp', 'syncLastModifiedLists', 'registrationPending', 'authorizationBearer']) {
+      for (const key of ['allUserLists', 'allUserListsOwner', 'syncTimestamp', 'syncLastModifiedLists', 'registrationPending', 'authorizationBearer']) {
         expect(localStorage.getItem(key)).toBeNull();
       }
       // A display preference, not the user's data.
@@ -134,6 +134,50 @@ describe('App', () => {
       expect(requestsTo('GET', '/book/list')).toHaveLength(0);
     });
 
+    it('does not show or send the lists of an expired session to another user', async () => {
+      await loginAndLoad();
+      cognito.dropSession();
+      await user.selectOptions(screen.getByDisplayValue('Utworzono'), 'title');
+      await screen.findByRole('heading', { name: 'Logowanie' });
+
+      cognito.nextUser = 'Ola';
+      let releaseResponse;
+      server.use(http.post(`${API}/user/lists`, async () => {
+        await new Promise((resolve) => { releaseResponse = resolve; });
+        return HttpResponse.json({ allLists: buildLists().slice(0, 1) });
+      }));
+      await user.type(screen.getByLabelText('Adres email'), 'ola@example.com');
+      await user.type(screen.getByLabelText('Hasło'), 'Secret1!');
+      await user.click(screen.getByRole('button', { name: 'Zaloguj' }));
+
+      await vi.waitFor(() => expect(releaseResponse).toBeDefined());
+      // While Ola waits for the server, nothing of Ala's is on screen or in the request.
+      expect(screen.queryByRole('button', { name: 'Wszystkie książki (35)' })).not.toBeInTheDocument();
+      expect(screen.queryByText('Book 1')).not.toBeInTheDocument();
+      const lastSync = requestsTo('POST', '/user/lists').at(-1).body;
+      expect(lastSync.syncInfo.syncTimestamp).toBeNull();
+      expect(lastSync.currentLists).toEqual({ bookLists: [], movieLists: [], gameLists: [] });
+      releaseResponse();
+      expect(await screen.findByText('Ola')).toBeInTheDocument();
+      expect(localStorage.getItem('allUserListsOwner')).toBe('sub-Ola');
+    });
+
+    it('shows the cached lists at once and sends them when the same user comes back', async () => {
+      await loginAndLoad();
+      cognito.dropSession();
+      await user.selectOptions(screen.getByDisplayValue('Utworzono'), 'title');
+      await screen.findByRole('heading', { name: 'Logowanie' });
+
+      await user.type(screen.getByLabelText('Adres email'), 'ala@example.com');
+      await user.type(screen.getByLabelText('Hasło'), 'Secret1!');
+      await user.click(screen.getByRole('button', { name: 'Zaloguj' }));
+
+      await screen.findByRole('button', { name: 'Wszystkie książki (35)' });
+      const lastSync = requestsTo('POST', '/user/lists').at(-1).body;
+      expect(lastSync.syncInfo.syncTimestamp).not.toBeNull();
+      expect(lastSync.currentLists.bookLists.length).toBeGreaterThan(0);
+    });
+
     it('keeps local paging after switching lists in the sidebar', async () => {
       await loginAndLoad();
 
@@ -143,6 +187,50 @@ describe('App', () => {
 
       expect(shownTitles()).toEqual(['Book 31', 'Book 32', 'Book 33', 'Book 34', 'Book 35']);
       expect(requestsTo('GET', '/book/list')).toHaveLength(0);
+    });
+
+    it('does not show or send the lists of an expired session to another user', async () => {
+      await loginAndLoad();
+      cognito.dropSession();
+      await user.selectOptions(screen.getByDisplayValue('Utworzono'), 'title');
+      await screen.findByRole('heading', { name: 'Logowanie' });
+
+      cognito.nextUser = 'Ola';
+      let releaseResponse;
+      server.use(http.post(`${API}/user/lists`, async () => {
+        await new Promise((resolve) => { releaseResponse = resolve; });
+        return HttpResponse.json({ allLists: buildLists().slice(0, 1) });
+      }));
+      await user.type(screen.getByLabelText('Adres email'), 'ola@example.com');
+      await user.type(screen.getByLabelText('Hasło'), 'Secret1!');
+      await user.click(screen.getByRole('button', { name: 'Zaloguj' }));
+
+      await vi.waitFor(() => expect(releaseResponse).toBeDefined());
+      // While Ola waits for the server, nothing of Ala's is on screen or in the request.
+      expect(screen.queryByRole('button', { name: 'Wszystkie książki (35)' })).not.toBeInTheDocument();
+      expect(screen.queryByText('Book 1')).not.toBeInTheDocument();
+      const lastSync = requestsTo('POST', '/user/lists').at(-1).body;
+      expect(lastSync.syncInfo.syncTimestamp).toBeNull();
+      expect(lastSync.currentLists).toEqual({ bookLists: [], movieLists: [], gameLists: [] });
+      releaseResponse();
+      expect(await screen.findByText('Ola')).toBeInTheDocument();
+      expect(localStorage.getItem('allUserListsOwner')).toBe('sub-Ola');
+    });
+
+    it('shows the cached lists at once and sends them when the same user comes back', async () => {
+      await loginAndLoad();
+      cognito.dropSession();
+      await user.selectOptions(screen.getByDisplayValue('Utworzono'), 'title');
+      await screen.findByRole('heading', { name: 'Logowanie' });
+
+      await user.type(screen.getByLabelText('Adres email'), 'ala@example.com');
+      await user.type(screen.getByLabelText('Hasło'), 'Secret1!');
+      await user.click(screen.getByRole('button', { name: 'Zaloguj' }));
+
+      await screen.findByRole('button', { name: 'Wszystkie książki (35)' });
+      const lastSync = requestsTo('POST', '/user/lists').at(-1).body;
+      expect(lastSync.syncInfo.syncTimestamp).not.toBeNull();
+      expect(lastSync.currentLists.bookLists.length).toBeGreaterThan(0);
     });
 
     it('switches lists in the sidebar', async () => {
@@ -434,6 +522,50 @@ describe('App', () => {
       expect(await screen.findByRole('heading', { name: 'Logowanie' })).toBeInTheDocument();
       expect(screen.getByText('Sesja wygasła, zaloguj się ponownie')).toBeInTheDocument();
       expect(requestsTo('GET', '/book/list')).toHaveLength(0);
+    });
+
+    it('does not show or send the lists of an expired session to another user', async () => {
+      await loginAndLoad();
+      cognito.dropSession();
+      await user.selectOptions(screen.getByDisplayValue('Utworzono'), 'title');
+      await screen.findByRole('heading', { name: 'Logowanie' });
+
+      cognito.nextUser = 'Ola';
+      let releaseResponse;
+      server.use(http.post(`${API}/user/lists`, async () => {
+        await new Promise((resolve) => { releaseResponse = resolve; });
+        return HttpResponse.json({ allLists: buildLists().slice(0, 1) });
+      }));
+      await user.type(screen.getByLabelText('Adres email'), 'ola@example.com');
+      await user.type(screen.getByLabelText('Hasło'), 'Secret1!');
+      await user.click(screen.getByRole('button', { name: 'Zaloguj' }));
+
+      await vi.waitFor(() => expect(releaseResponse).toBeDefined());
+      // While Ola waits for the server, nothing of Ala's is on screen or in the request.
+      expect(screen.queryByRole('button', { name: 'Wszystkie książki (35)' })).not.toBeInTheDocument();
+      expect(screen.queryByText('Book 1')).not.toBeInTheDocument();
+      const lastSync = requestsTo('POST', '/user/lists').at(-1).body;
+      expect(lastSync.syncInfo.syncTimestamp).toBeNull();
+      expect(lastSync.currentLists).toEqual({ bookLists: [], movieLists: [], gameLists: [] });
+      releaseResponse();
+      expect(await screen.findByText('Ola')).toBeInTheDocument();
+      expect(localStorage.getItem('allUserListsOwner')).toBe('sub-Ola');
+    });
+
+    it('shows the cached lists at once and sends them when the same user comes back', async () => {
+      await loginAndLoad();
+      cognito.dropSession();
+      await user.selectOptions(screen.getByDisplayValue('Utworzono'), 'title');
+      await screen.findByRole('heading', { name: 'Logowanie' });
+
+      await user.type(screen.getByLabelText('Adres email'), 'ala@example.com');
+      await user.type(screen.getByLabelText('Hasło'), 'Secret1!');
+      await user.click(screen.getByRole('button', { name: 'Zaloguj' }));
+
+      await screen.findByRole('button', { name: 'Wszystkie książki (35)' });
+      const lastSync = requestsTo('POST', '/user/lists').at(-1).body;
+      expect(lastSync.syncInfo.syncTimestamp).not.toBeNull();
+      expect(lastSync.currentLists.bookLists.length).toBeGreaterThan(0);
     });
 
     describe('item details', () => {

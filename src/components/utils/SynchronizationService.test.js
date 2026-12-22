@@ -34,6 +34,46 @@ describe('SynchronizationService', () => {
     expect(localStorage.getItem('syncTimestamp')).toBeNull();
   });
 
+  describe('cache owner', () => {
+    it('keeps the cache for the user who saved it', () => {
+      const service = SynchronizationService([]);
+      expect(service.claimLocalDataFor('sub-a')).toBe(true);
+      service.setCurrentListsAsSynchronized(lists);
+
+      expect(service.claimLocalDataFor('sub-a')).toBe(false);
+      expect(service.getLocalUserLists()).toEqual(lists);
+    });
+
+    it('drops the cache of another user', () => {
+      const service = SynchronizationService([]);
+      service.claimLocalDataFor('sub-a');
+      service.setCurrentListsAsSynchronized(lists);
+
+      expect(service.claimLocalDataFor('sub-b')).toBe(true);
+      expect(service.getLocalUserLists()).toBeNull();
+      expect(localStorage.getItem('syncTimestamp')).toBeNull();
+      expect(localStorage.getItem('allUserListsOwner')).toBe('sub-b');
+    });
+
+    it('drops a cache saved before the owner was stored', () => {
+      const service = SynchronizationService([]);
+      service.setCurrentListsAsSynchronized(lists);
+
+      expect(service.claimLocalDataFor('sub-a')).toBe(true);
+      expect(service.getLocalUserLists()).toBeNull();
+    });
+
+    it('forgets the owner when the user data is cleared', () => {
+      const service = SynchronizationService([]);
+      service.claimLocalDataFor('sub-a');
+      service.setCurrentListsAsSynchronized(lists);
+      service.clearUserData();
+
+      expect(service.getLocalUserLists()).toBeNull();
+      expect(localStorage.getItem('allUserListsOwner')).toBeNull();
+    });
+  });
+
   it('sends sync info and stores it locally once the server accepts it', async () => {
     server.use(http.post(`${API}/user/sync`, () => HttpResponse.json({})));
     const service = SynchronizationService(lists);

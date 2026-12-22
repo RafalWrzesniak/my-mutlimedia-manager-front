@@ -33,7 +33,7 @@ describe('useAuth', () => {
 
     expect(result.current.isLoggedIn).toBe(true);
     expect(result.current.username).toBe('Ala');
-    expect(onLoggedIn).toHaveBeenCalledWith('Ala');
+    expect(onLoggedIn).toHaveBeenCalledWith({ id: 'sub-Ala', name: 'Ala' });
   });
 
   it('removes the token stored by the previous version', async () => {
@@ -50,7 +50,7 @@ describe('useAuth', () => {
     expect(cognito.signIn).toHaveBeenCalledWith({ username: 'ala@example.com', password: 'Secret1!' });
     expect(result.current.isLoggedIn).toBe(true);
     expect(result.current.username).toBe('Ala');
-    expect(onLoggedIn).toHaveBeenCalledWith('Ala');
+    expect(onLoggedIn).toHaveBeenCalledWith({ id: 'sub-Ala', name: 'Ala' });
 
     let authorization;
     server.use(

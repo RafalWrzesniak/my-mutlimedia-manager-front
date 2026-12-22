@@ -49,7 +49,7 @@ export function useAuth({ onLoggedIn, onLoggedOut, onSessionExpired: onExpired }
     }
 
     setUser(signedInUser);
-    onLoggedIn?.(signedInUser.name);
+    onLoggedIn?.(signedInUser);
   };
 
   const handleExpired = useEffectEvent(() => {

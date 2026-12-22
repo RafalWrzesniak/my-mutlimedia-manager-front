@@ -54,9 +54,9 @@ const App = () => {
   const { activeTab, tabLists, activeList } = view;
 
   const { isRestoring, isLoggedIn, username, logIn, logOut, register } = useAuth({
-    onLoggedIn: () => fetchInitialData(),
+    onLoggedIn: (signedInUser) => fetchInitialData(signedInUser.id),
     onLoggedOut: () => {
-      synchronizationService.clearLocalData();
+      synchronizationService.clearUserData();
       userLists.loadLists([]);
       setActiveItem(undefined);
       setIsDialogOpen(false);
@@ -114,10 +114,14 @@ const App = () => {
     }
   }
 
-  const fetchInitialData = async () => {
-    taskService.setTask('Uruchamiam funkcję lambda...');
+  const fetchInitialData = async (userId) => {
+    taskService.setTask('Uruchamiam aplikacje...');
     try {
       setInitLoading(true);
+      if (synchronizationService.claimLocalDataFor(userId)) {
+        userLists.loadLists([]);
+        setActiveItem(undefined);
+      }
       let localUserLists = synchronizationService.getLocalUserLists();
       if(localUserLists) {
         showLoadedLists(localUserLists)

@@ -38,7 +38,8 @@ export async function signIn(email, password) {
 
 export async function currentUser() {
   const { tokens } = await cognito().fetchAuthSession();
-  return tokens?.idToken ? { name: tokens.idToken.payload.preferred_username } : undefined;
+  const payload = tokens?.idToken?.payload;
+  return payload ? { id: payload.sub, name: payload.preferred_username } : undefined;
 }
 
 export async function idToken() {

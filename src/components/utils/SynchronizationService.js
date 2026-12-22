@@ -1,5 +1,7 @@
 import { sendSyncInfo } from '../api/MultimediaManagerApi';
 
+const OWNER_KEY = 'allUserListsOwner';
+
 const SynchronizationService = (defaultAllUserLists) => {
 
   const storeAndSendSyncInfo = (changedListIds, newUserListsData) => {
@@ -74,12 +76,35 @@ const SynchronizationService = (defaultAllUserLists) => {
     localStorage.removeItem('allUserLists');
   }
 
+  // Everything this device keeps about the user, including who the cache belonged to. For logging out.
+  const clearUserData = () => {
+    clearLocalData();
+    localStorage.removeItem(OWNER_KEY);
+  }
+
+  // The cached lists belong to the user who saved them. Anyone else (or a cache from before the owner was
+  // stored) starts from scratch, so a shared device never shows or sends another user's lists.
+  // Returns true when the cache was dropped.
+  const claimLocalDataFor = (userId) => {
+    const owner = localStorage.getItem(OWNER_KEY);
+    const dropped = !userId || owner !== userId;
+    if (dropped) {
+      clearLocalData();
+    }
+    if (userId) {
+      localStorage.setItem(OWNER_KEY, userId);
+    }
+    return dropped;
+  }
+
   return {
     storeAndSendSyncInfo,
     getCurrentSyncInfo,
     setCurrentListsAsSynchronized,
     getLocalUserLists,
-    clearLocalData
+    clearLocalData,
+    clearUserData,
+    claimLocalDataFor
   };
 };
 
