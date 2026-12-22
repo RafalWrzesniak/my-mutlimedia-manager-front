@@ -2,6 +2,8 @@
 // InitiateAuth returns a PASSWORD_VERIFIER challenge, RespondToAuthChallenge returns the tokens.
 // The client does not verify the server's side of SRP, so any well-formed challenge works.
 // GetTokensFromRefreshToken refreshes expired tokens, RevokeToken is sent on sign-out.
+// Refresh token rotation is on, as in the real app client: every refresh returns a new refresh token
+// and an older one is rejected.
 // No request ever reaches a real user pool, and no real password is needed.
 
 export const TEST_USER = { sub: 'e2e-user', preferredUsername: 'Ala', email: 'ala@example.test' };
@@ -35,10 +37,18 @@ function tokensResult(refreshToken, claims) {
   };
 }
 
-// `state.operations` records every call, e.g. 'InitiateAuth'. Set `state.rejectRefresh` to make
+// `state.operations` records every call, e.g. 'InitiateAuth'; `state.refreshTokens` every refresh token issued.
+// Set `state.rejectRefresh` to make
 // GetTokensFromRefreshToken fail as it does when the refresh token was revoked.
 export async function fakeCognito(page) {
-  const state = { operations: [], rejectRefresh: false };
+  const state = { operations: [], rejectRefresh: false, refreshTokens: [] };
+  let rotations = 0;
+  const currentRefreshToken = () => state.refreshTokens.at(-1);
+
+  const issueRefreshToken = () => {
+    state.refreshTokens.push(`e2e-refresh-token-${rotations++}`);
+    return currentRefreshToken();
+  };
 
   await page.route(/^https:\/\/cognito-idp\.[\w-]+\.amazonaws\.com\//, async (route) => {
     const target = route.request().headers()['x-amz-target'] || '';
@@ -65,19 +75,19 @@ export async function fakeCognito(page) {
     if (target.endsWith('.RespondToAuthChallenge')) {
       return route.fulfill({
         contentType: 'application/x-amz-json-1.1',
-        json: { ...tokensResult('e2e-refresh-token'), ChallengeParameters: {} },
+        json: { ...tokensResult(issueRefreshToken()), ChallengeParameters: {} },
       });
     }
 
     if (target.endsWith('.GetTokensFromRefreshToken')) {
-      if (state.rejectRefresh) {
+      if (state.rejectRefresh || body.RefreshToken !== currentRefreshToken()) {
         return route.fulfill({
           status: 400,
           contentType: 'application/x-amz-json-1.1',
           json: { __type: 'NotAuthorizedException', message: 'Refresh Token has been revoked' },
         });
       }
-      return route.fulfill({ contentType: 'application/x-amz-json-1.1', json: tokensResult(undefined, { refreshed: true }) });
+      return route.fulfill({ contentType: 'application/x-amz-json-1.1', json: tokensResult(issueRefreshToken(), { refreshed: true }) });
     }
 
     if (target.endsWith('.RevokeToken')) {

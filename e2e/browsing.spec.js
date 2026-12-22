@@ -78,6 +78,25 @@ test('refreshes expired tokens before calling the API', async ({ page, api, cogn
   expect(JSON.parse(Buffer.from(listRequest.authorization.split('.')[1], 'base64url'))).toMatchObject({ refreshed: true });
 });
 
+test('keeps the rotated refresh token for the next refresh', async ({ page, api, cognito }) => {
+  await login(page);
+
+  for (const sortKey of ['title', 'updatedOn']) {
+    await expireStoredTokens(page);
+    await toolbar(page).locator('select.select-wrapper').selectOption(sortKey);
+    await expect(shownTitles(page).first()).toBeVisible();
+  }
+
+  // Each refresh sent the token issued by the previous one; the fake rejects any other.
+  expect(cognito.operations.filter((operation) => operation === 'GetTokensFromRefreshToken')).toHaveLength(2);
+  expect(cognito.refreshTokens).toHaveLength(3);
+  const stored = await page.evaluate(() =>
+    Object.keys(localStorage).filter((key) => key.endsWith('.refreshToken')).map((key) => localStorage.getItem(key)));
+  expect(stored).toEqual([cognito.refreshTokens.at(-1)]);
+  await expect(page.getByRole('heading', { name: 'Logowanie' })).toBeHidden();
+  expect(api.requestsTo('GET', '/book/list').length).toBeGreaterThan(0);
+});
+
 test('returns to the login form when the session cannot be refreshed', async ({ page, api, cognito }) => {
   await login(page);
   const requestsBefore = api.state.requests.length;
