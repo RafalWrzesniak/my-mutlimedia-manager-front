@@ -1,12 +1,14 @@
 import { expect, expireStoredTokens, login, shownTitles, sidebar, test, toolbar } from './support/app.js';
 import { TEST_USER } from './support/fakeCognito.js';
 
+// Pages hold whole rows: at the default 1280px window 4 columns fit, so a page has 32 of the 35 books.
+
 test('logs in and shows the first page of the first book list', async ({ page, api }) => {
   await login(page);
 
   await expect(page.getByText(TEST_USER.preferredUsername)).toBeVisible();
   await expect(sidebar(page).getByRole('button', { name: 'Ulubione (2)' })).toBeVisible();
-  await expect(shownTitles(page)).toHaveCount(30);
+  await expect(shownTitles(page)).toHaveCount(32);
   await expect(page.getByText('1 / 2')).toBeVisible();
   expect(api.requestsTo('POST', '/user/lists')).toHaveLength(1);
 });
@@ -16,7 +18,7 @@ test('pages through a list and switches lists and tabs', async ({ page }) => {
 
   await page.getByRole('button', { name: 'Dalej' }).click();
   await expect(page.getByText('2 / 2')).toBeVisible();
-  await expect(shownTitles(page)).toHaveCount(5);
+  await expect(shownTitles(page)).toHaveCount(3);
 
   await sidebar(page).getByRole('button', { name: 'Ulubione (2)' }).click();
   await expect(shownTitles(page)).toHaveText(['Book 2', 'Book 5']);

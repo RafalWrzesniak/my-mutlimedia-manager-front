@@ -286,6 +286,9 @@ body {
   position: relative;
   overflow-y: auto;
   overflow-x: hidden;
+  /* Room for the scrollbar also when there is nothing to scroll, so the number of columns (and so the page size)
+     does not depend on how many items the page has. */
+  scrollbar-gutter: stable;
   flex: 1;
 }
 

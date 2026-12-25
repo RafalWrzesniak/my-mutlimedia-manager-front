@@ -1,7 +1,8 @@
 import { lazy, Suspense, useState } from 'react';
 import { useAuth } from './auth/useAuth';
 import { useUserLists } from './state/useUserLists';
-import { useListView } from './state/useListView';
+import { pageSizeFor, useListView } from './state/useListView';
+import { useGridColumns } from './state/useGridColumns';
 import Toolbar from './components/views/Toolbar';
 import Sidebar from './components/views/Sidebar';
 import TabMenu from './components/views/TabMenu';
@@ -46,11 +47,13 @@ const App = () => {
   const taskStatus = useTaskStatus();
   const synchronizationService = SynchronizationService();
   const userLists = useUserLists();
+  // Pages hold whole rows of the grid, however many columns fit now.
+  const [gridRef, gridColumns] = useGridColumns();
   const view = useListView(userLists.lists, {
     onLoading: (task) => taskService.setTask(task, true),
     onLoaded: () => taskService.clearTask(),
     onError: (error) => taskService.setError(error, 'Nie udało się pobrać danych :( Spróbuj odświeżyć stronę'),
-  });
+  }, pageSizeFor(gridColumns));
   const { activeTab, tabLists, activeList } = view;
 
   const { isRestoring, isLoggedIn, username, logIn, logOut, register } = useAuth({
@@ -258,7 +261,7 @@ const App = () => {
               onShowTitleChange={changeShowTitle}
             />
             <AddItemDialog isOpen={isDialogOpen} onClose={() => setIsDialogOpen(false)} position={addItemDialogPosition} lists={tabLists} activeApi={tabToApi(activeTab)} addItemToListId={addItemToList} />
-            <Content items={view.items} activeItem={activeItem} onItemChange={handleItemChange} showTitle={showTitle} />
+            <Content gridRef={gridRef} items={view.items} activeItem={activeItem} onItemChange={handleItemChange} showTitle={showTitle} />
             <Paginator totalPages={view.totalPages} currentPage={view.page} onPageChange={view.setPage} />
           </div>
         </div>

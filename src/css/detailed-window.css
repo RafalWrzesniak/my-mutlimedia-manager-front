@@ -1,4 +1,8 @@
+  /* Always as wide, whatever the item: the list next to it then keeps the same number of columns,
+     and so the same page size, while one goes from cover to cover. */
   .detailed-window {
+    flex: none;
+    width: 17vw;
     min-width: 330px;
     max-width: 17vw;
     overflow-y: auto;
@@ -26,6 +30,7 @@
       inset: 50px 0 0 0;
       z-index: 10;
       box-sizing: border-box;
+      width: auto;
       min-width: 0;
       max-width: none;
       margin-top: 0;

@@ -1,15 +1,15 @@
 import { act, renderHook } from '@testing-library/react';
 import { delay } from 'msw';
-import { useListView } from './useListView';
+import { pageSizeFor, useListView } from './useListView';
 import { userListsReducer } from './useUserLists';
-import { book, buildLists } from '../test/fixtures';
+import { book, buildLists, range } from '../test/fixtures';
 import { server, http, HttpResponse, API, requestsTo } from '../test/server';
 
 const titles = (items) => items.map((item) => item.title);
 
-function renderView(lists = buildLists()) {
+function renderView(lists = buildLists(), pageSize) {
   const callbacks = { onLoading: vi.fn(), onLoaded: vi.fn(), onError: vi.fn() };
-  const hook = renderHook(({ lists }) => useListView(lists, callbacks), { initialProps: { lists } });
+  const hook = renderHook(({ lists, pageSize }) => useListView(lists, callbacks, pageSize), { initialProps: { lists, pageSize } });
   return { ...hook, callbacks };
 }
 
@@ -123,5 +123,101 @@ describe('useListView', () => {
 
     act(() => result.current.toggleRecentlyDone());
     expect(result.current.items).toHaveLength(30);
+  });
+
+  describe('pages of whole rows', () => {
+    // 35 books in the all-books list of the fixtures.
+    const lists = buildLists();
+
+    it('rounds about 30 items up to whole rows', () => {
+      expect(pageSizeFor(undefined)).toBe(30);
+      expect(pageSizeFor(10)).toBe(30);
+      expect(pageSizeFor(7)).toBe(35);
+      expect(pageSizeFor(8)).toBe(32);
+      expect(pageSizeFor(3)).toBe(30);
+    });
+
+    it('adds items at the end of the page when more columns fit, and takes them away again', () => {
+      const { result, rerender } = renderView(lists, 30);
+      expect(result.current.items).toHaveLength(30);
+      expect(result.current.totalPages).toBe(2);
+
+      rerender({ lists, pageSize: 35 });
+      expect(titles(result.current.items).slice(0, 30)).toEqual(titles(lists[0].bookWithUserDetailsDtos.slice(0, 30)));
+      expect(result.current.items).toHaveLength(35);
+      expect(result.current.totalPages).toBe(1);
+
+      rerender({ lists, pageSize: 30 });
+      expect(result.current.items).toHaveLength(30);
+      expect(result.current.totalPages).toBe(2);
+    });
+
+    it('keeps the first item of a later page when the page size changes', () => {
+      const { result, rerender } = renderView(lists, 10);
+      act(() => result.current.setPage(1));
+      expect(titles(result.current.items)[0]).toBe('Book 11');
+
+      rerender({ lists, pageSize: 7 });
+      expect(titles(result.current.items)).toEqual(['Book 11', 'Book 12', 'Book 13', 'Book 14', 'Book 15', 'Book 16', 'Book 17']);
+      // 10 items before it make two pages of 7 back: 4-10 and 1-3.
+      expect(result.current.page).toBe(2);
+      expect(result.current.totalPages).toBe(2 + 4);
+    });
+
+    it('moves by the current page size from the current first item', () => {
+      const { result, rerender } = renderView(lists, 10);
+      act(() => result.current.setPage(1));
+      rerender({ lists, pageSize: 7 });
+
+      act(() => result.current.setPage(result.current.page + 1));
+      expect(titles(result.current.items)[0]).toBe('Book 18');
+
+      act(() => result.current.setPage(result.current.page - 1));
+      act(() => result.current.setPage(result.current.page - 1));
+      expect(titles(result.current.items)[0]).toBe('Book 4');
+
+      act(() => result.current.setPage(result.current.page - 1));
+      expect(titles(result.current.items)[0]).toBe('Book 1');
+      expect(result.current.page).toBe(0);
+    });
+
+    it('shows as many recently finished items as fit on a page', () => {
+      const withFinished = buildLists();
+      withFinished[0].bookWithUserDetailsDtos.forEach((item, i) => { item.readOn = `2024-01-${String((i % 28) + 1).padStart(2, '0')}`; });
+      const { result } = renderView(withFinished, 35);
+
+      act(() => result.current.toggleRecentlyDone());
+
+      expect(result.current.items).toHaveLength(35);
+      expect(result.current.totalPages).toBe(1);
+    });
+
+    it('asks the server for a page that starts in the middle of its pages, and cuts it', async () => {
+      const all = range(80, book);
+      serveBooks(({ request }) => {
+        const params = new URL(request.url).searchParams;
+        const page = Number(params.get('page'));
+        const size = Number(params.get('pageSize'));
+        return HttpResponse.json({ productsNumber: all.length, bookWithUserDetailsDtos: all.slice(page * size, (page + 1) * size) });
+      });
+      const { result, rerender, callbacks } = renderView(lists, 30);
+      const loaded = (times) => vi.waitFor(() => expect(callbacks.onLoaded).toHaveBeenCalledTimes(times));
+      act(() => result.current.toggleSortDirection());
+      await loaded(1);
+
+      act(() => result.current.setPage(1));
+      await loaded(2);
+      expect(requestsTo('GET', '/book/list').at(-1).params).toMatchObject({ page: '1', pageSize: '30' });
+      expect(titles(result.current.items)[0]).toBe('Book 31');
+
+      rerender({ lists, pageSize: 35 });
+      await loaded(3);
+      expect(requestsTo('GET', '/book/list').at(-1).params).toMatchObject({ page: '0', pageSize: '65' });
+      expect(result.current.items).toHaveLength(35);
+      expect(titles(result.current.items)[0]).toBe('Book 31');
+      expect(titles(result.current.items).at(-1)).toBe('Book 65');
+      expect(result.current.page).toBe(1);
+      expect(result.current.totalPages).toBe(1 + 2);
+    });
   });
 });
