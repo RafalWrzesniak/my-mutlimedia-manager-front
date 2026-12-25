@@ -68,6 +68,10 @@
     border-color: var(--disabled-border);
   }
 
+  .mobile-left-panel .sidebar-menu button.button-invisible {
+    border-color: var(--border);
+  }
+
   .mobile-left-panel .sidebar {
     box-sizing: border-box;
     width: min(300px, 85vw);

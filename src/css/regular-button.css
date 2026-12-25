@@ -96,7 +96,7 @@
     border: solid 2px var(--border);
     border-radius: var(--radius-control);
     cursor: pointer;
-    transition: border-color 0.5s ease, color 0.5s ease;
+    transition: border-color 0.5s ease, color 0.5s ease, opacity 0.5s ease;
   }  
 
   .regular-button-small:hover:not(:disabled)  {
@@ -161,6 +161,19 @@
   .button-danger:active:not(:disabled) {
     color: var(--text-on-accent);
     background-color: var(--danger);
+  }
+
+  /* Keeps its place in the row, so the buttons next to it do not move, but cannot be seen or clicked.
+     It fades out like it fades in; visibility switches off only once the fade is over. */
+  .button-invisible {
+    opacity: 0;
+    visibility: hidden;
+    transition: opacity 0.5s ease, visibility 0s linear 0.5s;
+  }
+
+  /* While fading out it keeps its own color instead of turning grey like a disabled button. */
+  .button-danger.button-invisible {
+    color: var(--danger);
   }
 
   /* Own tooltip instead of the native title, which the browser shows only after about a second. */

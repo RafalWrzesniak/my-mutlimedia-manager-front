@@ -87,10 +87,7 @@ const Sidebar = ({ lists, activeList, onListChange, activeApi, addNewList, renam
         <AddListDialog isOpen={isAddListDialogOpen} onClose={() => setIsAddListDialogOpen(false)} position={addListDialogPosition} activeApi={activeApi} addNewList={addNewList} />
         <RegularButton text='Edytuj' icon={<MdDriveFileRenameOutline/>} onClick={() => setIsRenameListDialogOpen(true)} extraStyle='small' disabled={waitingForSync} />
         <RenameListDialog isOpen={isRenameListDialogOpen} onClose={() => setIsRenameListDialogOpen(false)} activeApi={activeApi} activeList={activeList} renameList={renameList} position={isDesktop ? bottomRightOfActiveList : undefined} currentName={getCurrentList() && getCurrentList().name} />
-        {/* An "all" list cannot be deleted, so the action is not shown for it at all. */}
-        {!getCurrentList()?.isAllList && (
-          <RegularButton text='Usuń' icon={<MdPlaylistRemove/>} onClick={() => setIsDeleteListDialogOpen(true)} extraStyle='small' danger disabled={waitingForSync} />
-        )}
+        <RegularButton text='Usuń' icon={<MdPlaylistRemove/>} onClick={() => setIsDeleteListDialogOpen(true)} extraStyle='small' danger disabled={waitingForSync} invisible={getCurrentList()?.isAllList} />
         <ConfirmationDialog isOpen={isDeleteListDialogOpen} onClose={() => setIsDeleteListDialogOpen(false)} onUserConfirm={removeList} secondaryText="Tego nie da się cofnąć." dialogTitle={`Usunąć listę „${getCurrentList()?.name}”?`} confirmText="Usuń" position={isDesktop ? bottomRightOfActiveList : undefined} />
       </div>
     </div>
