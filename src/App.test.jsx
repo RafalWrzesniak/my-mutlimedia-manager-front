@@ -1,6 +1,6 @@
 // Characterization tests: they describe how the app behaves end to end today (UI + HTTP),
 // so the App.jsx state refactor can be checked against them.
-import { render, screen, within } from '@testing-library/react';
+import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import App from './App';
 import { server, http, HttpResponse, API, requestsTo } from './test/server';
@@ -27,6 +27,15 @@ async function loginAndLoad(lists = buildLists()) {
   await user.click(screen.getByRole('button', { name: 'Zaloguj' }));
   await screen.findByRole('button', { name: 'Wszystkie książki (35)' });
   return view;
+}
+
+// The dialog focuses and selects the name only after it opened; typing before that would lose the first letters
+// (on a slow machine the selection lands after them and the next letter replaces it).
+async function openRenameDialog() {
+  await user.click(within(sidebar()).getByRole('button', { name: 'Edytuj' }));
+  const input = within(screen.getByRole('dialog', { name: 'Zmień nazwę listy' })).getByRole('textbox');
+  await waitFor(() => expect(input).toHaveFocus());
+  return input;
 }
 
 // The details window is loaded lazily, so wait until it shows the item.
@@ -134,50 +143,6 @@ describe('App', () => {
       expect(requestsTo('GET', '/book/list')).toHaveLength(0);
     });
 
-    it('does not show or send the lists of an expired session to another user', async () => {
-      await loginAndLoad();
-      cognito.dropSession();
-      await user.selectOptions(screen.getByDisplayValue('Utworzono'), 'title');
-      await screen.findByRole('heading', { name: 'Logowanie' });
-
-      cognito.nextUser = 'Ola';
-      let releaseResponse;
-      server.use(http.post(`${API}/user/lists`, async () => {
-        await new Promise((resolve) => { releaseResponse = resolve; });
-        return HttpResponse.json({ allLists: buildLists().slice(0, 1) });
-      }));
-      await user.type(screen.getByLabelText('Adres email'), 'ola@example.com');
-      await user.type(screen.getByLabelText('Hasło'), 'Secret1!');
-      await user.click(screen.getByRole('button', { name: 'Zaloguj' }));
-
-      await vi.waitFor(() => expect(releaseResponse).toBeDefined());
-      // While Ola waits for the server, nothing of Ala's is on screen or in the request.
-      expect(screen.queryByRole('button', { name: 'Wszystkie książki (35)' })).not.toBeInTheDocument();
-      expect(screen.queryByText('Book 1')).not.toBeInTheDocument();
-      const lastSync = requestsTo('POST', '/user/lists').at(-1).body;
-      expect(lastSync.syncInfo.syncTimestamp).toBeNull();
-      expect(lastSync.currentLists).toEqual({ bookLists: [], movieLists: [], gameLists: [] });
-      releaseResponse();
-      expect(await screen.findByText('Ola')).toBeInTheDocument();
-      expect(localStorage.getItem('allUserListsOwner')).toBe('sub-Ola');
-    });
-
-    it('shows the cached lists at once and sends them when the same user comes back', async () => {
-      await loginAndLoad();
-      cognito.dropSession();
-      await user.selectOptions(screen.getByDisplayValue('Utworzono'), 'title');
-      await screen.findByRole('heading', { name: 'Logowanie' });
-
-      await user.type(screen.getByLabelText('Adres email'), 'ala@example.com');
-      await user.type(screen.getByLabelText('Hasło'), 'Secret1!');
-      await user.click(screen.getByRole('button', { name: 'Zaloguj' }));
-
-      await screen.findByRole('button', { name: 'Wszystkie książki (35)' });
-      const lastSync = requestsTo('POST', '/user/lists').at(-1).body;
-      expect(lastSync.syncInfo.syncTimestamp).not.toBeNull();
-      expect(lastSync.currentLists.bookLists.length).toBeGreaterThan(0);
-    });
-
     it('keeps local paging after switching lists in the sidebar', async () => {
       await loginAndLoad();
 
@@ -187,50 +152,6 @@ describe('App', () => {
 
       expect(shownTitles()).toEqual(['Book 31', 'Book 32', 'Book 33', 'Book 34', 'Book 35']);
       expect(requestsTo('GET', '/book/list')).toHaveLength(0);
-    });
-
-    it('does not show or send the lists of an expired session to another user', async () => {
-      await loginAndLoad();
-      cognito.dropSession();
-      await user.selectOptions(screen.getByDisplayValue('Utworzono'), 'title');
-      await screen.findByRole('heading', { name: 'Logowanie' });
-
-      cognito.nextUser = 'Ola';
-      let releaseResponse;
-      server.use(http.post(`${API}/user/lists`, async () => {
-        await new Promise((resolve) => { releaseResponse = resolve; });
-        return HttpResponse.json({ allLists: buildLists().slice(0, 1) });
-      }));
-      await user.type(screen.getByLabelText('Adres email'), 'ola@example.com');
-      await user.type(screen.getByLabelText('Hasło'), 'Secret1!');
-      await user.click(screen.getByRole('button', { name: 'Zaloguj' }));
-
-      await vi.waitFor(() => expect(releaseResponse).toBeDefined());
-      // While Ola waits for the server, nothing of Ala's is on screen or in the request.
-      expect(screen.queryByRole('button', { name: 'Wszystkie książki (35)' })).not.toBeInTheDocument();
-      expect(screen.queryByText('Book 1')).not.toBeInTheDocument();
-      const lastSync = requestsTo('POST', '/user/lists').at(-1).body;
-      expect(lastSync.syncInfo.syncTimestamp).toBeNull();
-      expect(lastSync.currentLists).toEqual({ bookLists: [], movieLists: [], gameLists: [] });
-      releaseResponse();
-      expect(await screen.findByText('Ola')).toBeInTheDocument();
-      expect(localStorage.getItem('allUserListsOwner')).toBe('sub-Ola');
-    });
-
-    it('shows the cached lists at once and sends them when the same user comes back', async () => {
-      await loginAndLoad();
-      cognito.dropSession();
-      await user.selectOptions(screen.getByDisplayValue('Utworzono'), 'title');
-      await screen.findByRole('heading', { name: 'Logowanie' });
-
-      await user.type(screen.getByLabelText('Adres email'), 'ala@example.com');
-      await user.type(screen.getByLabelText('Hasło'), 'Secret1!');
-      await user.click(screen.getByRole('button', { name: 'Zaloguj' }));
-
-      await screen.findByRole('button', { name: 'Wszystkie książki (35)' });
-      const lastSync = requestsTo('POST', '/user/lists').at(-1).body;
-      expect(lastSync.syncInfo.syncTimestamp).not.toBeNull();
-      expect(lastSync.currentLists.bookLists.length).toBeGreaterThan(0);
     });
 
     it('switches lists in the sidebar', async () => {
@@ -261,7 +182,7 @@ describe('App', () => {
 
       await user.selectOptions(screen.getByDisplayValue('Utworzono'), 'title');
 
-      await vi.waitFor(() => expect(shownTitles()).toEqual(['Book 99']));
+      await waitFor(() => expect(shownTitles()).toEqual(['Book 99']));
       expect(requestsTo('GET', '/book/list')[0].params).toEqual({
         listId: 'b-all',
         direction: 'ASC',
@@ -281,7 +202,7 @@ describe('App', () => {
 
       await user.type(screen.getByPlaceholderText('Wyszukiwanie...'), 'Bo');
 
-      await vi.waitFor(() => expect(shownTitles()).toEqual(['Book 7']));
+      await waitFor(() => expect(shownTitles()).toEqual(['Book 7']));
       const searches = requestsTo('GET', '/book/list');
       expect(searches[searches.length - 1].params).toMatchObject({ propertyName: 'title', value: 'Bo' });
     });
@@ -314,7 +235,7 @@ describe('App', () => {
 
       expect(await within(sidebar()).findByRole('button', { name: 'Nowa' })).toBeInTheDocument();
       expect(requestsTo('POST', '/book/list')[0].params).toEqual({ listName: 'Nowa' });
-      await vi.waitFor(() => expect(requestsTo('POST', '/user/sync')).toHaveLength(1));
+      await waitFor(() => expect(requestsTo('POST', '/user/sync')).toHaveLength(1));
       expect(requestsTo('POST', '/user/sync')[0].body.changedListIds).toEqual(['b-new']);
     });
 
@@ -326,7 +247,7 @@ describe('App', () => {
       await user.click(within(sidebar()).getByRole('button', { name: 'Usuń' }));
       await user.click(within(screen.getByRole('dialog', { name: 'Usunąć listę „Ulubione”?' })).getByRole('button', { name: 'Usuń' }));
 
-      await vi.waitFor(() =>
+      await waitFor(() =>
         expect(within(sidebar()).queryByRole('button', { name: 'Ulubione (2)' })).not.toBeInTheDocument(),
       );
       expect(requestsTo('DELETE', '/book/list')[0].params).toEqual({ listId: 'b-fav' });
@@ -335,6 +256,8 @@ describe('App', () => {
 
     it('keeps a list when the server fails to remove it', async () => {
       await loginAndLoad();
+      // The app logs the server error; expected here, so not printed.
+      const consoleError = vi.spyOn(console, 'error').mockImplementation(() => {});
       server.use(http.delete(`${API}/book/list`, () => new HttpResponse(null, { status: 500 })));
 
       await user.click(screen.getByRole('button', { name: 'Ulubione (2)' }));
@@ -343,6 +266,8 @@ describe('App', () => {
 
       expect(await screen.findByText('Nie udało się usunąć listy "Ulubione"')).toBeInTheDocument();
       expect(within(sidebar()).getByRole('button', { name: 'Ulubione (2)' })).toBeInTheDocument();
+      expect(consoleError).toHaveBeenCalledOnce();
+      consoleError.mockRestore();
     });
 
     it('renames a list with Enter and reports it once the server confirms', async () => {
@@ -350,8 +275,7 @@ describe('App', () => {
       server.use(http.post(`${API}/book/list/rename`, () => HttpResponse.json({})));
 
       await user.click(screen.getByRole('button', { name: 'Ulubione (2)' }));
-      await user.click(within(sidebar()).getByRole('button', { name: 'Edytuj' }));
-      const input = within(screen.getByRole('dialog')).getByRole('textbox');
+      const input = await openRenameDialog();
       await user.clear(input);
       await user.type(input, 'Moje & najlepsze{Enter}');
 
@@ -365,16 +289,19 @@ describe('App', () => {
 
     it('keeps the list name when the server rejects a rename', async () => {
       await loginAndLoad();
+      // The app logs the server error; expected here, so not printed.
+      const consoleError = vi.spyOn(console, 'error').mockImplementation(() => {});
       server.use(http.post(`${API}/book/list/rename`, () => new HttpResponse(null, { status: 500 })));
 
       await user.click(screen.getByRole('button', { name: 'Ulubione (2)' }));
-      await user.click(within(sidebar()).getByRole('button', { name: 'Edytuj' }));
-      const input = within(screen.getByRole('dialog')).getByRole('textbox');
+      const input = await openRenameDialog();
       await user.clear(input);
       await user.type(input, 'Inna{Enter}');
 
       expect(await screen.findByText("Nie udało się zmienić nazwy listy z 'Ulubione' na 'Inna'")).toBeInTheDocument();
       expect(within(sidebar()).getByRole('button', { name: 'Ulubione (2)' })).toBeInTheDocument();
+      expect(consoleError).toHaveBeenCalledOnce();
+      consoleError.mockRestore();
     });
 
     it('does not create a list or an item without input', async () => {
@@ -401,7 +328,7 @@ describe('App', () => {
 
       await user.click(within(sidebar()).getByRole('button', { name: 'Dodaj' }));
       expect(screen.getByRole('dialog', { name: 'Dodaj nową listę' })).toBeInTheDocument();
-      await vi.waitFor(() => expect(within(screen.getByRole('dialog')).getByRole('textbox')).toHaveFocus());
+      await waitFor(() => expect(within(screen.getByRole('dialog')).getByRole('textbox')).toHaveFocus());
       await user.keyboard('  Nowa  {Enter}');
       expect(await within(sidebar()).findByRole('button', { name: 'Nowa' })).toBeInTheDocument();
       expect(requestsTo('POST', '/book/list')[0].params).toEqual({ listName: 'Nowa' });
@@ -417,7 +344,7 @@ describe('App', () => {
       await user.click(within(sidebar()).getByRole('button', { name: 'Edytuj' }));
       const dialog = screen.getByRole('dialog', { name: 'Zmień nazwę listy' });
       expect(within(dialog).getByRole('textbox')).toHaveValue('Ulubione');
-      await vi.waitFor(() => expect(within(dialog).getByRole('textbox')).toHaveFocus());
+      await waitFor(() => expect(within(dialog).getByRole('textbox')).toHaveFocus());
       expect(within(dialog).getByRole('button', { name: 'Zmień' })).toBeDisabled();
 
       await user.type(within(dialog).getByRole('textbox'), '  ');
@@ -483,7 +410,7 @@ describe('App', () => {
       expect(requestsTo('POST', '/game/createGameUrl')[0].params).toMatchObject({ gamePlatform: 'PS5' });
       await openDetails('Game 50');
       expect(await screen.findByDisplayValue('PS5')).toBeInTheDocument();
-      await vi.waitFor(() => {
+      await waitFor(() => {
         const allGames = syncedLists().find((list) => list.id === 'g-all');
         expect(allGames.gameWithUserDetailsDtos.at(-1).userGamePlatform).toBe('PS5');
       });
@@ -510,7 +437,7 @@ describe('App', () => {
       await user.click(within(sidebar()).getByRole('button', { name: 'Dodaj' }));
       await user.type(within(screen.getByRole('dialog')).getByRole('textbox'), 'Nowa{Enter}');
 
-      await vi.waitFor(() => expect(localStorage.getItem('allUserLists')).toBeNull());
+      await waitFor(() => expect(localStorage.getItem('allUserLists')).toBeNull());
     });
 
     it('returns to the login form when the session expires', async () => {
@@ -540,7 +467,7 @@ describe('App', () => {
       await user.type(screen.getByLabelText('Hasło'), 'Secret1!');
       await user.click(screen.getByRole('button', { name: 'Zaloguj' }));
 
-      await vi.waitFor(() => expect(releaseResponse).toBeDefined());
+      await waitFor(() => expect(releaseResponse).toBeDefined());
       // While Ola waits for the server, nothing of Ala's is on screen or in the request.
       expect(screen.queryByRole('button', { name: 'Wszystkie książki (35)' })).not.toBeInTheDocument();
       expect(screen.queryByText('Book 1')).not.toBeInTheDocument();
@@ -554,6 +481,8 @@ describe('App', () => {
 
     it('shows the cached lists at once and sends them when the same user comes back', async () => {
       await loginAndLoad();
+      // After logging in again the view still sorts by title, which the server does.
+      server.use(http.get(`${API}/book/list`, () => HttpResponse.json({ productsNumber: 1, bookWithUserDetailsDtos: [book(1)] })));
       cognito.dropSession();
       await user.selectOptions(screen.getByDisplayValue('Utworzono'), 'title');
       await screen.findByRole('heading', { name: 'Logowanie' });
@@ -617,12 +546,12 @@ describe('App', () => {
         await user.click(screen.getByRole('button', { name: 'Ukończ' }));
         await user.click(container.querySelector('.finish-icon'));
 
-        await vi.waitFor(() => expect(requestsTo('POST', '/book/finish')).toHaveLength(1));
+        await waitFor(() => expect(requestsTo('POST', '/book/finish')).toHaveLength(1));
         expect(requestsTo('POST', '/book/finish')[0].params).toEqual({
           id: book(1).id,
           finishDate: todayIsoDateForTest(),
         });
-        await vi.waitFor(() => expect(syncedLists()[0].bookWithUserDetailsDtos[0].readOn).toBe(todayIsoDateForTest()));
+        await waitFor(() => expect(syncedLists()[0].bookWithUserDetailsDtos[0].readOn).toBe(todayIsoDateForTest()));
         expect(syncedLists()[0].bookWithUserDetailsDtos[0]).toEqual({ ...book(1), readOn: todayIsoDateForTest() });
         expect(screen.getByRole('button', { name: new RegExp(todayIsoDateForTest().split('-').reverse().join('.')) })).toBeInTheDocument();
       });
@@ -647,9 +576,9 @@ describe('App', () => {
         await openDetails('Book 1');
         await user.selectOptions(screen.getByDisplayValue('Format...'), 'Digital');
 
-        await vi.waitFor(() => expect(requestsTo('POST', '/book/format')).toHaveLength(1));
+        await waitFor(() => expect(requestsTo('POST', '/book/format')).toHaveLength(1));
         expect(requestsTo('POST', '/book/format')[0].params).toEqual({ bookId: book(1).id, bookFormat: 'Digital' });
-        await vi.waitFor(() => expect(syncedLists()[0].bookWithUserDetailsDtos[0].bookFormat).toBe('Digital'));
+        await waitFor(() => expect(syncedLists()[0].bookWithUserDetailsDtos[0].bookFormat).toBe('Digital'));
       });
     });
   });

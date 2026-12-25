@@ -1,4 +1,4 @@
-import { act, renderHook } from '@testing-library/react';
+import { act, renderHook, waitFor } from '@testing-library/react';
 import { delay } from 'msw';
 import { pageSizeFor, useListView } from './useListView';
 import { userListsReducer } from './useUserLists';
@@ -39,7 +39,7 @@ describe('useListView', () => {
     act(() => result.current.setSearch('title', 'Boo'));
     expect(result.current.search.text).toBe('Boo');
 
-    await vi.waitFor(() => expect(titles(result.current.items)).toEqual(['Book 7']));
+    await waitFor(() => expect(titles(result.current.items)).toEqual(['Book 7']));
     expect(requestsTo('GET', '/book/list')).toHaveLength(1);
     expect(requestsTo('GET', '/book/list')[0].params).toMatchObject({ propertyName: 'title', value: 'Boo' });
     expect(result.current.totalPages).toBe(2);
@@ -60,8 +60,9 @@ describe('useListView', () => {
     act(() => result.current.setSortKey('title'));
     act(() => result.current.setSortKey('datePublished'));
 
-    await vi.waitFor(() => expect(titles(result.current.items)).toEqual(['Book 2']));
-    await new Promise((resolve) => setTimeout(resolve, 300));
+    await waitFor(() => expect(titles(result.current.items)).toEqual(['Book 2']));
+    // The slower, older response arrives meanwhile and must not replace the newer one.
+    await act(() => new Promise((resolve) => setTimeout(resolve, 300)));
     expect(titles(result.current.items)).toEqual(['Book 2']);
   });
 
@@ -71,10 +72,10 @@ describe('useListView', () => {
     const { result, rerender } = renderView(lists);
 
     act(() => result.current.toggleSortDirection());
-    await vi.waitFor(() => expect(requestsTo('GET', '/book/list')).toHaveLength(1));
+    await waitFor(() => expect(requestsTo('GET', '/book/list')).toHaveLength(1));
 
     rerender({ lists: userListsReducer(lists, { type: 'itemAdded', listId: 'b-all', item: book(50) }) });
-    await vi.waitFor(() => expect(requestsTo('GET', '/book/list')).toHaveLength(2));
+    await waitFor(() => expect(requestsTo('GET', '/book/list')).toHaveLength(2));
     expect(requestsTo('GET', '/book/list')[1].params).toMatchObject({ direction: 'DESC', sortKey: 'createdOn' });
   });
 
@@ -201,7 +202,7 @@ describe('useListView', () => {
         return HttpResponse.json({ productsNumber: all.length, bookWithUserDetailsDtos: all.slice(page * size, (page + 1) * size) });
       });
       const { result, rerender, callbacks } = renderView(lists, 30);
-      const loaded = (times) => vi.waitFor(() => expect(callbacks.onLoaded).toHaveBeenCalledTimes(times));
+      const loaded = (times) => waitFor(() => expect(callbacks.onLoaded).toHaveBeenCalledTimes(times));
       act(() => result.current.toggleSortDirection());
       await loaded(1);
 

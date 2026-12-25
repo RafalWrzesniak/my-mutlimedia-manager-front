@@ -1,5 +1,6 @@
 import '@testing-library/jest-dom/vitest';
 import { cleanup } from '@testing-library/react';
+import ReactModal from 'react-modal';
 import { server, requests } from './test/server';
 import { retryConfig, setTokenProvider } from './components/api/httpClient';
 
@@ -10,6 +11,7 @@ retryConfig.delayMs = 0;
 const root = document.createElement('div');
 root.id = 'root';
 document.body.appendChild(root);
+ReactModal.setAppElement(root);
 
 beforeAll(() => server.listen({ onUnhandledRequest: 'error' }));
 afterEach(() => {

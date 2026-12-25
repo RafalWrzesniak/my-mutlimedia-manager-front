@@ -1,4 +1,4 @@
-import { act, renderHook } from '@testing-library/react';
+import { act, renderHook, waitFor } from '@testing-library/react';
 import { listsContainingItem, userListsReducer, useUserLists } from './useUserLists';
 import { book, buildLists } from '../test/fixtures';
 import { server, http, HttpResponse, API, requestsTo } from '../test/server';
@@ -75,7 +75,7 @@ describe('useUserLists', () => {
       result.current.addItem('b-all', book(50));
     });
 
-    await vi.waitFor(() => expect(localStorage.getItem('allUserLists')).not.toBeNull());
+    await waitFor(() => expect(localStorage.getItem('allUserLists')).not.toBeNull());
     expect(requestsTo('POST', '/user/sync')).toHaveLength(1);
     expect(requestsTo('POST', '/user/sync')[0].body.changedListIds).toEqual(['b-fav', 'b-all']);
     const cached = JSON.parse(localStorage.getItem('allUserLists'));
@@ -88,7 +88,7 @@ describe('useUserLists', () => {
 
     act(() => result.current.updateItem(book(5, { readOn: '2024-01-01' })));
 
-    await vi.waitFor(() => expect(requestsTo('POST', '/user/sync')).toHaveLength(1));
+    await waitFor(() => expect(requestsTo('POST', '/user/sync')).toHaveLength(1));
     expect(requestsTo('POST', '/user/sync')[0].body.changedListIds).toEqual(['b-all', 'b-fav']);
   });
 });

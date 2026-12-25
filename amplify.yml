@@ -3,8 +3,9 @@ frontend:
   phases:
     preBuild:
       commands:
-        - nvm install 22
+        - nvm install 22 --skip-default-packages
         - nvm use 22
+        - npm install -g --silent yarn@1.22.22
         - node -v
         - yarn install
         - yarn lint
